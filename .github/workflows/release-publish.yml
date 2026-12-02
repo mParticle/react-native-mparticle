@@ -56,6 +56,8 @@ jobs:
     name: Publish to npm and Create GitHub Release
     runs-on: ubuntu-latest
     needs: [react-tests, android-unit-tests]
+    # The release environment's required reviewers approve each publish to npm.
+    environment: release
     # One publish at a time across branches, so each run reads npm's `latest` after the previous publish.
     # GitHub keeps one pending run per group: a third concurrent release cancels the waiting one, which can be re-run.
     concurrency:
