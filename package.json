@@ -74,5 +74,9 @@
         "RoktNativeLayout": "RoktNativeLayoutComponentView"
       }
     }
+  },
+  "resolutions": {
+    "**/@expo/plist/@xmldom/xmldom": "0.8.15",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.8"
   }
 }
