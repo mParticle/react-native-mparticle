@@ -6,6 +6,7 @@ import {
 import { mergeContents } from '@expo/config-plugins/build/utils/generateCode';
 import { MParticlePluginProps } from './withMParticle';
 import { getCustomBaseUrl } from './customBaseUrl';
+import { getIosCertificates } from './iosCertificates';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -93,9 +94,9 @@ function getObjcEnvironment(
 }
 
 /**
- * Generate mParticle initialization code for Swift AppDelegate
+ * Generate mParticle initialization code for Swift AppDelegate. Exported for tests.
  */
-function generateSwiftInitCode(props: MParticlePluginProps): string {
+export function generateSwiftInitCode(props: MParticlePluginProps): string {
   const {
     iosApiKey,
     iosApiSecret,
@@ -137,7 +138,8 @@ function generateSwiftInitCode(props: MParticlePluginProps): string {
 
   const customBaseUrl = getCustomBaseUrl(props);
   const pinningDisabled = props.pinningDisabled === true;
-  if (customBaseUrl || pinningDisabled) {
+  const certificates = getIosCertificates(props);
+  if (customBaseUrl || pinningDisabled || certificates.length > 0) {
     lines.push('let networkOptions = MPNetworkOptions()');
     if (customBaseUrl) {
       lines.push(
@@ -147,7 +149,14 @@ function generateSwiftInitCode(props: MParticlePluginProps): string {
       );
     }
     if (pinningDisabled) {
-      lines.push('networkOptions.pinningDisabled = true');
+      lines.push('networkOptions.pinningDisabledInDevelopment = true');
+    }
+    if (certificates.length > 0) {
+      lines.push(
+        `networkOptions.certificates = [${certificates
+          .map(certificate => `"${certificate}"`)
+          .join(', ')}].compactMap { Data(base64Encoded: $0) }`
+      );
     }
     lines.push('mParticleOptions.networkOptions = networkOptions');
   }
@@ -158,9 +167,9 @@ function generateSwiftInitCode(props: MParticlePluginProps): string {
 }
 
 /**
- * Generate mParticle initialization code for Objective-C AppDelegate
+ * Generate mParticle initialization code for Objective-C AppDelegate. Exported for tests.
  */
-function generateObjcInitCode(props: MParticlePluginProps): string {
+export function generateObjcInitCode(props: MParticlePluginProps): string {
   const {
     iosApiKey,
     iosApiSecret,
@@ -203,7 +212,8 @@ function generateObjcInitCode(props: MParticlePluginProps): string {
 
   const customBaseUrl = getCustomBaseUrl(props);
   const pinningDisabled = props.pinningDisabled === true;
-  if (customBaseUrl || pinningDisabled) {
+  const certificates = getIosCertificates(props);
+  if (customBaseUrl || pinningDisabled || certificates.length > 0) {
     lines.push(
       'MPNetworkOptions *networkOptions = [[MPNetworkOptions alloc] init];'
     );
@@ -215,7 +225,17 @@ function generateObjcInitCode(props: MParticlePluginProps): string {
       );
     }
     if (pinningDisabled) {
-      lines.push('networkOptions.pinningDisabled = YES;');
+      lines.push('networkOptions.pinningDisabledInDevelopment = YES;');
+    }
+    if (certificates.length > 0) {
+      lines.push(
+        `networkOptions.certificates = @[${certificates
+          .map(
+            certificate =>
+              `[[NSData alloc] initWithBase64EncodedString:@"${certificate}" options:0]`
+          )
+          .join(', ')}];`
+      );
     }
     lines.push('mParticleOptions.networkOptions = networkOptions;');
   }
@@ -229,38 +249,43 @@ function generateObjcInitCode(props: MParticlePluginProps): string {
  * Add mParticle configuration to AppDelegate
  * Handles both Swift and Objective-C/Objective-C++
  */
+export function applyMParticleAppDelegate(
+  contents: string,
+  language: string,
+  props: MParticlePluginProps
+): string {
+  const initializedByHand =
+    !contents.includes(`@generated begin ${MPARTICLE_TAG}-init `) &&
+    (contents.includes('MParticleOptions') ||
+      contents.includes('mParticleOptions'));
+  if (initializedByHand) {
+    return contents;
+  }
+
+  if (language === 'swift') {
+    return addMParticleToSwiftAppDelegate(contents, props);
+  }
+  if (language === 'objc' || language === 'objcpp') {
+    return addMParticleToObjcAppDelegate(contents, props);
+  }
+  console.warn(
+    `[react-native-mparticle] Unsupported AppDelegate language: ${language}. ` +
+      'mParticle initialization must be added manually.'
+  );
+  return contents;
+}
+
 const withMParticleAppDelegate: ConfigPlugin<MParticlePluginProps> = (
   config,
   props
 ) => {
   return withAppDelegate(config, config => {
     const { contents, language } = config.modResults;
-
-    // Check if mParticle is already initialized
-    if (
-      contents.includes('MParticleOptions') ||
-      contents.includes('mParticleOptions')
-    ) {
-      return config;
-    }
-
-    if (language === 'swift') {
-      config.modResults.contents = addMParticleToSwiftAppDelegate(
-        contents,
-        props
-      );
-    } else if (language === 'objc' || language === 'objcpp') {
-      config.modResults.contents = addMParticleToObjcAppDelegate(
-        contents,
-        props
-      );
-    } else {
-      console.warn(
-        `[react-native-mparticle] Unsupported AppDelegate language: ${language}. ` +
-          'mParticle initialization must be added manually.'
-      );
-    }
-
+    config.modResults.contents = applyMParticleAppDelegate(
+      contents,
+      language,
+      props
+    );
     return config;
   });
 };

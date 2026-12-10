@@ -282,5 +282,6 @@ dependencies {
 | `dataPlanVersion`         | number   | Data plan version                                                                                         |
 | `iosKits`                 | string[] | iOS kit pod names (e.g., `["mParticle-Rokt"]`)                                                            |
 | `customBaseUrl`           | string   | Custom base URL for global CNAME setup on iOS and Android                                                 |
-| `pinningDisabled`         | boolean  | Disable SSL pinning (iOS: `MPNetworkOptions.pinningDisabled`; Android: `setPinningDisabledInDevelopment`) |
+| `pinningDisabled`         | boolean  | Disable SSL pinning in the development environment only; production keeps pinning on both iOS and Android |
+| `iosCertificates`         | string[] | iOS root certificates (PEM or base64 DER) for a `customBaseUrl` whose root the SDK does not bundle        |
 | `androidKits`             | string[] | Android kit dependencies (e.g., `["android-rokt-kit"]`)                                                   |

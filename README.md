@@ -95,7 +95,8 @@ npx expo run:android
 | `iosSdkVersion`           | string   | No       | With `'spm'`, the exact mParticle core SDK version, also used for kits without a version                         |
 | `iosSpmKits`              | object[] | No       | With `'spm'`, kits not in the kit list, as `{ url, product, version? }` Swift packages                           |
 | `customBaseUrl`           | string   | No       | Custom base URL for global CNAME setup on iOS and Android; must be an absolute `https://` URL or prebuild fails  |
-| `pinningDisabled`         | boolean  | No       | Disable SSL pinning (`MPNetworkOptions` on iOS; `setPinningDisabledInDevelopment` on Android)                    |
+| `pinningDisabled`         | boolean  | No       | Disable SSL pinning in the development environment only; production keeps pinning on iOS and Android             |
+| `iosCertificates`         | string[] | No       | iOS root certificates (PEM or base64 DER) that pinning accepts besides the SDK's bundled roots; see below        |
 | `androidKits`             | string[] | No       | Android kit artifact names (e.g., `['android-rokt-kit']`)                                                        |
 | `useEmptyIdentifyRequest` | boolean  | No       | Use empty user identify request at init (default: `true`)                                                        |
 
@@ -131,6 +132,19 @@ For global CNAME setup, add the optional shared `customBaseUrl` setting:
 }
 ```
 
+On iOS, certificate pinning applies to the CNAME host too, and `pinningDisabled` turns it off in
+development only. If the CNAME's certificate chains to a root the mParticle Apple SDK does not
+bundle, add that root to `iosCertificates`, or production traffic to the CNAME fails:
+
+```json
+{
+  "customBaseUrl": "https://cname.example.com",
+  "iosCertificates": [
+    "-----BEGIN CERTIFICATE-----\nMIIB...\n-----END CERTIFICATE-----"
+  ]
+}
+```
+
 ### Swift Package Manager (Expo)
 
 The plugin takes the iOS mParticle SDK and kits from Swift Package Manager by default ([details](#swift-package-manager)). `iosKits` names are the CocoaPods names of the kits; list any kit that is not in the kit list in `iosSpmKits`, or prebuild fails with an error naming it.
@@ -150,7 +164,8 @@ To stay on CocoaPods, which is deprecated, set `"iosDependencyManager": "cocoapo
 **iOS:**
 
 - Adds mParticle SDK initialization to `AppDelegate` (supports both Swift and Objective-C)
-- Sets `MPNetworkOptions` (`customBaseURL` and/or `pinningDisabled`) before startup when those plugin options are configured
+- Sets `MPNetworkOptions` (`customBaseURL`, `pinningDisabledInDevelopment` and/or `certificates`) before startup when those plugin options are configured
+- Regenerates initialization an earlier prebuild added from the current options; leaves an `AppDelegate` that initializes mParticle by hand as it is
 - Writes `$RNMParticleSPMKits` (and `$RNMParticleSPMCoreVersion` when `iosSdkVersion` is set) at the top of the Podfile. On `pod install`, this package links the core SDK and those kits into the app target as Swift packages pinned to exact versions
 - With `iosDependencyManager: 'cocoapods'`, instead: sets `$RNMParticleDisableSPM = true`, configures a `pre_install` hook in the Podfile for dynamic framework linking, covering the kit's transitive pods (skipped if the Podfile already mentions `mParticle-Apple-SDK`), and adds the kit pods — `mParticle-Rokt` is pinned to `>= 9.3.1, < 10.0`, other kits are added unpinned
 

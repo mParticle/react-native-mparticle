@@ -98,13 +98,20 @@ export interface MParticlePluginProps {
   customBaseUrl?: string;
 
   /**
-   * When true, disables SSL certificate pinning for mParticle network traffic.
+   * When true, disables SSL certificate pinning for mParticle network traffic in the
+   * development environment only. Pinning stays on in production.
    *
-   * - **iOS:** Sets `MPNetworkOptions.pinningDisabled` before startup.
-   * - **Android:** Sets `NetworkOptions.Builder.setPinningDisabledInDevelopment(true)`
-   *   (mParticle's Android API for proxy/debug builds; see Android SDK docs).
+   * - **iOS:** Sets `MPNetworkOptions.pinningDisabledInDevelopment` before startup.
+   * - **Android:** Sets `NetworkOptions.Builder.setPinningDisabledInDevelopment(true)`.
    */
   pinningDisabled?: boolean;
+
+  /**
+   * iOS root certificates that certificate pinning accepts in addition to the SDK's bundled roots,
+   * each as a PEM string or base64 DER. Sets `MPNetworkOptions.certificates` before startup.
+   * A `customBaseUrl` whose certificate chains to another root needs its root here.
+   */
+  iosCertificates?: string[];
 
   /**
    * Android kit artifact names to include (version auto-detected from core SDK)

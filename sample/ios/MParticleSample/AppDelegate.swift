@@ -29,9 +29,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       key: environment["MPARTICLE_KEY"] ?? "REPLACE_ME",
       secret: environment["MPARTICLE_SECRET"] ?? "REPLACE_ME"
     )
-    let networkOptions = MPNetworkOptions()
-    networkOptions.pinningDisabled = true
-    options.networkOptions = networkOptions
     options.logLevel = .verbose
     options.environment = .production
 
