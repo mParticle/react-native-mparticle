@@ -19,8 +19,8 @@
     "@babel/core": "^7.29.6",
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
-    "@react-native-community/cli": "20.1.0",
-    "@react-native-community/cli-platform-android": "20.1.0",
+    "@react-native-community/cli": "20.1.2",
+    "@react-native-community/cli-platform-android": "20.1.2",
     "@react-native-community/cli-platform-ios": "^20.2.0",
     "@react-native/babel-preset": "0.84.0",
     "@react-native/eslint-config": "0.88.1",
@@ -36,5 +36,8 @@
   },
   "engines": {
     "node": ">= 22.11.0"
+  },
+  "resolutions": {
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.10"
   }
 }
