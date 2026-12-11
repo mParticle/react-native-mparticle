@@ -505,7 +505,18 @@ RCT_EXPORT_METHOD(getUserIdentities:(NSString *)mpid callback:(RCTResponseSender
 {
     MParticleUser *selectedUser = [[MParticleUser alloc] init];
     selectedUser.userId = [NSNumber numberWithLong:mpid.longLongValue];
-    callback(@[[NSNull null], [selectedUser identities]]);
+    NSDictionary<NSNumber *, NSString *> *identities = [selectedUser identities];
+    NSMutableDictionary<NSString *, NSString *> *result =
+        [NSMutableDictionary dictionaryWithCapacity:identities.count];
+    for (id key in identities) {
+        NSString *keyString = [key isKindOfClass:[NSString class]]
+            ? (NSString *)key
+            : ([key respondsToSelector:@selector(stringValue)] ? [key stringValue] : [key description]);
+        if (keyString != nil && identities[key] != nil) {
+            result[keyString] = identities[key];
+        }
+    }
+    callback(@[[NSNull null], result]);
 }
 
 RCT_EXPORT_METHOD(getFirstSeen:(NSString *)mpid callback:(RCTResponseSenderBlock)callback)
