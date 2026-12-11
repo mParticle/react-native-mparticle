@@ -41,6 +41,10 @@ def supportsNamespace() {
     return major >= 8
 }
 
+def safeExtGet(prop, fallback) {
+    rootProject.ext.has(prop) && rootProject.ext.get(prop) != null ? rootProject.ext.get(prop) : fallback
+}
+
 apply plugin: 'org.jlleitschuh.gradle.ktlint'
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
@@ -60,7 +64,7 @@ android {
             }
         }
     }
-    compileSdkVersion 33
+    compileSdkVersion safeExtGet('compileSdkVersion', 34)
 
     defaultConfig {
         minSdkVersion 21
