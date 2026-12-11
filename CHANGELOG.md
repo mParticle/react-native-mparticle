@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-11
+
+### Fixed
+
+- Make iOS pinningDisabled development-only and add iosCertificates in the Expo plugin
+- Inherit compileSdkVersion from host app
+- Stop iOS getUserIdentities crashing on the New Architecture
+
+### Changed
+
+- Stabilize Android build checks ([#471](https://github.com/mParticle/react-native-mparticle/pull/471))
+- Bump zizmorcore/zizmor-action from 0.7.1 to 0.8.1 ([#466](https://github.com/mParticle/react-native-mparticle/pull/466))
+- Bump qs from 6.16.0 to 6.16.2 in /sample ([#472](https://github.com/mParticle/react-native-mparticle/pull/472))
+- Bump com.mparticle:android-rokt-kit from 6.1.9 to 6.1.10 in /android ([#469](https://github.com/mParticle/react-native-mparticle/pull/469))
+- Bump brace-expansion from 1.1.11 to 1.1.22 ([#473](https://github.com/mParticle/react-native-mparticle/pull/473))
+- Run the release draft in a release environment ([#470](https://github.com/mParticle/react-native-mparticle/pull/470))
+- Run the npm publish in the release environment
+- Remove unused expo-status-bar from the Expo test app
+- Update vulnerable dev dependencies in the yarn lockfiles
+- Update xcodeproj requirement from < 1.26.0 to < 1.29.0 in /sample
+- Bump org.mockito:mockito-core in /android
+- Bump ts-jest
+- Bump org.mockito:mockito-android in /android
+- Bump androidx.annotation:annotation in /android
+- Update the minimatch resolution to 11.0.10 in react-native-mparticle
+- Install the sample app from its committed yarn.lock
+- Bump org.jetbrains.kotlin:kotlin-gradle-plugin in /android
+- Bump com.mparticle:android-core in /android
+- Bump @react-native/eslint-config in /sample
+- Bump the minor-and-patch group in /.github/workflows with 3 updates
+- Bump net.bytebuddy:byte-buddy-agent in /android
+- Bump com.mparticle:android-rokt-kit in /android
+- Remove Dependabot config from the private-source public mirrors
+- Bump org.sonarqube in /android
+- Bump actions/setup-node from 7.1.0 to 7.2.0 in /.github/workflows in the minor-and-patch group across 1 directory
+- Fix 6 Dependabot alerts in react-native-mparticle dev tooling and sample
+- Add version bump script
+
 ## [4.0.0] - 2026-10-26
 
 ### Breaking Changes
@@ -612,7 +650,8 @@ Initial rewrite as a React Native module.
 
 - Initial release with core mParticle SDK integration
 
-[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.0...HEAD
+[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.1...HEAD
+[4.0.1]: https://github.com/mParticle/react-native-mparticle/compare/4.0.0...4.0.1
 [4.0.0]: https://github.com/mParticle/react-native-mparticle/compare/3.4.0...4.0.0
 [3.4.0]: https://github.com/mParticle/react-native-mparticle/compare/3.3.6...3.4.0
 [3.3.6]: https://github.com/mParticle/react-native-mparticle/compare/3.3.5...3.3.6
