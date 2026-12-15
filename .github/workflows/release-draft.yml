@@ -45,15 +45,10 @@ jobs:
           current_version: ${{ steps.current-version.outputs.version }}
           level: ${{ github.event.inputs.bump-type || 'patch' }}
 
-      - name: Write new version to VERSION
+      - name: Write the version to VERSION, package.json and the iOS bridge
         env:
           NEW_VERSION: ${{ steps.bump-version.outputs.new_version }}
-        run: echo "$NEW_VERSION" > VERSION
-
-      - name: Update package.json version
-        env:
-          NEW_VERSION: ${{ steps.bump-version.outputs.new_version }}
-        run: npm version "$NEW_VERSION" --no-git-tag-version --allow-same-version
+        run: scripts/bump-version.sh "$NEW_VERSION"
 
       - name: Generate changelog from git history
         id: changelog
@@ -85,6 +80,7 @@ jobs:
 
             These files should have changed during the release, if they didn't then this is likely an issue and should be investigated:
             - package.json
+            - ios/RNMParticle/RNMPRokt.mm
             - CHANGELOG.md
 
             ${{ steps.changelog.outputs.release-notes }}

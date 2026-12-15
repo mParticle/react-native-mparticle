@@ -11,6 +11,9 @@
 #import "RoktEventManager.h"
 #import "RoktPlaceholderRegistry.h"
 
+// The published package version; scripts/bump-version.sh writes it at release.
+static NSString *const RNMParticleWrapperSdkVersion = @"4.0.1";
+
 #ifdef RCT_NEW_ARCH_ENABLED
 #import <RNMParticle/RNMParticle.h>
 #endif // RCT_NEW_ARCH_ENABLED
@@ -128,7 +131,7 @@ RCT_EXPORT_METHOD(selectPlacements:(NSString *) identifer attributes:(NSDictiona
 
     _rokt_log(@"[mParticle-Rokt] selectPlacements called with identifier: %@, attributes count: %lu", identifer, (unsigned long)finalAttributes.count);
 
-    [MParticle _setWrapperSdk_internal:MPWrapperSdkReactNative version:@""];
+    [MParticle _setWrapperSdk_internal:MPWrapperSdkReactNative version:RNMParticleWrapperSdkVersion];
     [self ensureEventManager];
     __weak __typeof__(self) weakSelf = self;
 
@@ -194,7 +197,7 @@ RCT_EXPORT_METHOD(selectShoppableAds:(NSString *)identifier attributes:(NSDictio
 
     _rokt_log(@"[mParticle-Rokt] selectShoppableAds called with identifier: %@, attributes count: %lu", identifier, (unsigned long)finalAttributes.count);
 
-    [MParticle _setWrapperSdk_internal:MPWrapperSdkReactNative version:@""];
+    [MParticle _setWrapperSdk_internal:MPWrapperSdkReactNative version:RNMParticleWrapperSdkVersion];
     [self ensureEventManager];
     __weak __typeof__(self) weakSelf = self;
 

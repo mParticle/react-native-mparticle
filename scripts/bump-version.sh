@@ -3,8 +3,9 @@
 #
 #   scripts/bump-version.sh <version> [patch|minor|major]
 #
-# The release tooling runs it, then updates CHANGELOG.md and opens the release pull request. The bump type is
-# accepted for a common interface and not needed here. Works with GNU and BSD sed, without Node.
+# Both release paths run it: the monorepo release tooling and .github/workflows/release-draft.yml. Each then updates
+# CHANGELOG.md and opens the release pull request. The bump type is accepted for a common interface and not needed
+# here. Works with GNU and BSD sed, without Node.
 set -eu
 
 usage() {
@@ -45,6 +46,18 @@ if ! grep -q "^  \"version\": \"${VERSION}\",$" "${tmp}"; then
 	fail "could not set the version in package.json"
 fi
 mv "${tmp}" package.json
+
+ROKT_BRIDGE=ios/RNMParticle/RNMPRokt.mm
+tmp="${ROKT_BRIDGE}.bump.$$"
+if ! sed -e "s/^static NSString \*const RNMParticleWrapperSdkVersion = @\"[^\"]*\";\$/static NSString *const RNMParticleWrapperSdkVersion = @\"${VERSION}\";/" "${ROKT_BRIDGE}" >"${tmp}"; then
+	rm -f "${tmp}"
+	exit 1
+fi
+if ! grep -q "^static NSString \*const RNMParticleWrapperSdkVersion = @\"${VERSION}\";\$" "${tmp}"; then
+	rm -f "${tmp}"
+	fail "could not set RNMParticleWrapperSdkVersion in ${ROKT_BRIDGE}"
+fi
+mv "${tmp}" "${ROKT_BRIDGE}"
 
 # VERSION last: it is the file that starts a release, so it changes only once everything else has.
 printf '%s\n' "${VERSION}" >VERSION
