@@ -4,8 +4,10 @@ import com.facebook.react.bridge.JavaOnlyArray
 import com.facebook.react.bridge.ReactApplicationContext
 import com.mparticle.MParticle
 import com.mparticle.WrapperSdk
+import com.mparticle.react.BuildConfig
 import com.mparticle.react.testutils.MockMap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito
@@ -62,13 +64,18 @@ class MPRoktModuleImplTest {
     }
 
     @Test
+    fun `wrapper SDK version is read from package json`() {
+        assertTrue(BuildConfig.WRAPPER_SDK_VERSION.isNotEmpty())
+    }
+
+    @Test
     fun `setWrapperSdk is reported on module creation`() {
         val mParticle = Mockito.mock(MParticle::class.java)
         MParticle.setInstance(mParticle)
 
         MPRoktModuleImpl(Mockito.mock(ReactApplicationContext::class.java))
 
-        Mockito.verify(mParticle).setWrapperSdk(WrapperSdk.WrapperSdkReactNative, "")
+        Mockito.verify(mParticle).setWrapperSdk(WrapperSdk.WrapperSdkReactNative, BuildConfig.WRAPPER_SDK_VERSION)
     }
 
     @Test
@@ -80,7 +87,7 @@ class MPRoktModuleImplTest {
         impl.setWrapperSdk()
         impl.setWrapperSdk()
 
-        Mockito.verify(mParticle, Mockito.times(3)).setWrapperSdk(WrapperSdk.WrapperSdkReactNative, "")
+        Mockito.verify(mParticle, Mockito.times(3)).setWrapperSdk(WrapperSdk.WrapperSdkReactNative, BuildConfig.WRAPPER_SDK_VERSION)
     }
 
     @Test

@@ -52,6 +52,18 @@ if (isNewArchitectureEnabled()) {
     apply plugin: 'com.facebook.react'
 }
 
+def readPackageVersion() {
+    def packageJson = file("../package.json")
+    if (!packageJson.exists()) {
+        logger.warn("react-native-mparticle: package.json not found; the wrapper SDK version will be empty")
+        return ""
+    }
+    def version = new groovy.json.JsonSlurper().parse(packageJson).version
+    if (version instanceof String) return version
+    logger.warn("react-native-mparticle: no version in package.json; the wrapper SDK version will be empty")
+    return ""
+}
+
 android {
     if (supportsNamespace()) {
         namespace 'com.mparticle.react'
@@ -72,6 +84,7 @@ android {
         versionCode 2
         versionName "2.0.0"
         buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", isNewArchitectureEnabled().toString()
+        buildConfigField "String", "WRAPPER_SDK_VERSION", "\"${readPackageVersion()}\""
     }
     sourceSets {
         main {

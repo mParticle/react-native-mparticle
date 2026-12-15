@@ -20,6 +20,7 @@ import com.mparticle.WrapperSdk
 import com.mparticle.internal.Logger
 import com.mparticle.kits.RoktEmbeddedView
 import com.mparticle.kits.rokt
+import com.mparticle.react.BuildConfig
 import com.rokt.roktsdk.CacheConfig
 import com.rokt.roktsdk.RoktConfig
 import com.rokt.roktsdk.RoktEvent
@@ -44,7 +45,7 @@ class MPRoktModuleImpl(
      * MParticle has not been started yet or when kits have not finished initializing.
      */
     fun setWrapperSdk() {
-        MParticle.getInstance()?.setWrapperSdk(WrapperSdk.WrapperSdkReactNative, "")
+        MParticle.getInstance()?.setWrapperSdk(WrapperSdk.WrapperSdkReactNative, BuildConfig.WRAPPER_SDK_VERSION)
     }
 
     private val eventSubscriptions = mutableMapOf<String, Job?>()
