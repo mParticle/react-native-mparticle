@@ -383,7 +383,7 @@ const withMParticleAppBuildGradle: ConfigPlugin<MParticlePluginProps> = (
     // Bounded range matches the core SDK range in android/build.gradle so the
     // kit and core stay paired on a supported 6.x line.
     const kitDependencies = props.androidKits
-      .map(kit => `    implementation "com.mparticle:${kit}:[6.0.0, 7.0)"`)
+      .map(kit => `    implementation "com.mparticle:${kit}:[6.2.0, 7.0)"`)
       .join('\n');
 
     // Use mergeContents for idempotent injection

@@ -140,7 +140,7 @@ end
           `  )
 
   # mParticle kits (added by react-native-mparticle expo plugin)
-  pod 'mParticle-Rokt', '>= 9.3.1', '< 10.0'
+  pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'
 
   post_install`
         )

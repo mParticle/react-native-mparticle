@@ -32,6 +32,23 @@ class MParticleSPMTest < Minitest::Test
   def teardown
     FileUtils.remove_entry(@dir)
     $RNMParticleSPMKits = nil
+    $RNMParticleSPMCoreVersion = nil
+  end
+
+  def test_warns_when_the_pinned_core_version_is_below_the_minimum
+    Pod::UI.warnings.clear
+    $RNMParticleSPMCoreVersion = '9.7.4'
+    install([])
+    assert(Pod::UI.warnings.any? { |w| w[:message].include?("older than #{MParticleSPM::MIN_CORE_VERSION}") })
+  end
+
+  def test_does_not_warn_at_the_minimum_or_the_default
+    [MParticleSPM::MIN_CORE_VERSION, nil].each do |version|
+      Pod::UI.warnings.clear
+      $RNMParticleSPMCoreVersion = version
+      install([])
+      assert_empty(Pod::UI.warnings.select { |w| w[:message].include?('$RNMParticleSPMCoreVersion is') })
+    end
   end
 
   # Runs the helper as `pod install` would, then reopens the saved project.

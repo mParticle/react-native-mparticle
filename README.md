@@ -62,7 +62,7 @@ npx expo install react-native-mparticle
 ["expo-build-properties", { "ios": { "deploymentTarget": "15.6" } }]
 ```
 
-**With `iosDependencyManager: 'cocoapods'` and no `iosKits`, declare the umbrella pod.** Swift Package Manager, the default, always links the core SDK, so this applies only to CocoaPods. On a Swift AppDelegate (Expo SDK 53+) the plugin writes `import mParticle_Apple_SDK`, but nothing installs that pod on its own: this library depends on `mParticle-Apple-SDK-ObjC`, and the umbrella arrives transitively only with a kit (`mParticle-Rokt` depends on `mParticle-Apple-SDK`). Without a kit, add `pod 'mParticle-Apple-SDK', '>= 9.2.2', '< 10.0'` to the generated `ios/Podfile`, and re-apply it after any `expo prebuild --clean`, which rewrites that file. Objective-C templates get `#import "mParticle.h"` instead, which resolves without the umbrella.
+**With `iosDependencyManager: 'cocoapods'` and no `iosKits`, declare the umbrella pod.** Swift Package Manager, the default, always links the core SDK, so this applies only to CocoaPods. On a Swift AppDelegate (Expo SDK 53+) the plugin writes `import mParticle_Apple_SDK`, but nothing installs that pod on its own: this library depends on `mParticle-Apple-SDK-ObjC`, and the umbrella arrives transitively only with a kit (`mParticle-Rokt` depends on `mParticle-Apple-SDK`). Without a kit, add `pod 'mParticle-Apple-SDK', '>= 9.7.6', '< 10.0'` to the generated `ios/Podfile`, and re-apply it after any `expo prebuild --clean`, which rewrites that file. Objective-C templates get `#import "mParticle.h"` instead, which resolves without the umbrella.
 
 3. Run prebuild:
 
@@ -92,7 +92,7 @@ npx expo run:android
 | `dataPlanVersion`         | number   | No       | Data plan version (ignored unless `dataPlanId` is also set)                                                      |
 | `iosKits`                 | string[] | No       | iOS kits by CocoaPods name (e.g., `['mParticle-Rokt']`); see [kit names](#swift-package-manager)                 |
 | `iosDependencyManager`    | string   | No       | `'spm'` (default) takes the iOS SDK and kits from Swift Package Manager; `'cocoapods'` is the deprecated opt-out |
-| `iosSdkVersion`           | string   | No       | With `'spm'`, the exact mParticle core SDK version, also used for kits without a version                         |
+| `iosSdkVersion`           | string   | No       | With `'spm'`, the exact mParticle core SDK version (`9.9.0` or newer), also used for kits without a version      |
 | `iosSpmKits`              | object[] | No       | With `'spm'`, kits not in the kit list, as `{ url, product, version? }` Swift packages                           |
 | `customBaseUrl`           | string   | No       | Custom base URL for global CNAME setup on iOS and Android; must be an absolute `https://` URL or prebuild fails  |
 | `pinningDisabled`         | boolean  | No       | Disable SSL pinning in the development environment only; production keeps pinning on iOS and Android             |
@@ -167,7 +167,7 @@ To stay on CocoaPods, which is deprecated, set `"iosDependencyManager": "cocoapo
 - Sets `MPNetworkOptions` (`customBaseURL`, `pinningDisabledInDevelopment` and/or `certificates`) before startup when those plugin options are configured
 - Regenerates initialization an earlier prebuild added from the current options; leaves an `AppDelegate` that initializes mParticle by hand as it is
 - Writes `$RNMParticleSPMKits` (and `$RNMParticleSPMCoreVersion` when `iosSdkVersion` is set) at the top of the Podfile. On `pod install`, this package links the core SDK and those kits into the app target as Swift packages pinned to exact versions
-- With `iosDependencyManager: 'cocoapods'`, instead: sets `$RNMParticleDisableSPM = true`, configures a `pre_install` hook in the Podfile for dynamic framework linking, covering the kit's transitive pods (skipped if the Podfile already mentions `mParticle-Apple-SDK`), and adds the kit pods — `mParticle-Rokt` is pinned to `>= 9.3.1, < 10.0`, other kits are added unpinned
+- With `iosDependencyManager: 'cocoapods'`, instead: sets `$RNMParticleDisableSPM = true`, configures a `pre_install` hook in the Podfile for dynamic framework linking, covering the kit's transitive pods (skipped if the Podfile already mentions `mParticle-Apple-SDK`), and adds the kit pods — `mParticle-Rokt` is pinned to `>= 9.7.6, < 10.0`, other kits are added unpinned
 
 **Android:**
 
@@ -208,7 +208,7 @@ List your kits by CocoaPods name at the top of `ios/Podfile`, before any `target
 $RNMParticleSPMKits = ['mParticle-Rokt']
 ```
 
-Then run `bundle exec pod install`. It prints each Swift package it links, such as `[mParticle] MyApp <- mParticle-Rokt 9.7.4`; commit the `.xcodeproj` change and `Package.resolved`. Every CocoaPods linkage works, and no `pre_install` hook is needed. To take the SDKs from CocoaPods instead, see [CocoaPods (deprecated)](#cocoapods-deprecated).
+Then run `bundle exec pod install`. It prints each Swift package it links, such as `[mParticle] MyApp <- mParticle-Rokt 9.9.0`; commit the `.xcodeproj` change and `Package.resolved`. Every CocoaPods linkage works, and no `pre_install` hook is needed. To take the SDKs from CocoaPods instead, see [CocoaPods (deprecated)](#cocoapods-deprecated).
 
 3. Import and start the mParticle Apple SDK into Swift or Objective-C.
 
@@ -234,7 +234,7 @@ For more help, see [the iOS set up docs](https://docs.mparticle.com/developers/s
 > reactNativeFactory = RCTReactNativeFactory(delegate: delegate)
 > ```
 
-> **With CocoaPods and no iOS kit, declare the umbrella pod.** Swift Package Manager, the default, always links the core SDK, so this applies only to [CocoaPods](#cocoapods-deprecated). `mParticle-Apple-SDK` is now a thin Swift umbrella over `mParticle-Apple-SDK-ObjC`, and this wrapper depends on the ObjC pod directly — so the umbrella is installed only when something else declares it, as `mParticle-Rokt` 9.x does. Without a kit, add `pod 'mParticle-Apple-SDK', '>= 9.2.2', '< 10.0'` (matching this library's own floor) for `import mParticle_Apple_SDK` to resolve, or import `mParticle_Apple_SDK_ObjC` instead.
+> **With CocoaPods and no iOS kit, declare the umbrella pod.** Swift Package Manager, the default, always links the core SDK, so this applies only to [CocoaPods](#cocoapods-deprecated). `mParticle-Apple-SDK` is now a thin Swift umbrella over `mParticle-Apple-SDK-ObjC`, and this wrapper depends on the ObjC pod directly — so the umbrella is installed only when something else declares it, as `mParticle-Rokt` 9.x does. Without a kit, add `pod 'mParticle-Apple-SDK', '>= 9.7.6', '< 10.0'` (matching this library's own CocoaPods floor) for `import mParticle_Apple_SDK` to resolve, or import `mParticle_Apple_SDK_ObjC` instead.
 
 #### Swift Example
 
@@ -324,9 +324,9 @@ For standard Rokt placements, add the mParticle Rokt kit:
 $RNMParticleSPMKits = ['mParticle-Rokt']
 ```
 
-With [CocoaPods](#cocoapods-deprecated), declare the pod instead: `pod 'mParticle-Rokt', '>= 9.3.1', '< 10.0'`. Kit `9.3.1` is the first release requiring `Rokt-Widget` `~> 5.3` (`9.3.0` still allows `~> 5.2`), so Rokt iOS resolves transitively from this floor — do not declare `Rokt-Widget` yourself.
+With [CocoaPods](#cocoapods-deprecated), declare the pod instead: `pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'`. `9.7.6` is the newest kit on CocoaPods trunk, which is read-only, and it requires `Rokt-Widget` `~> 5.4`, so Rokt iOS resolves transitively from this floor — do not declare `Rokt-Widget` yourself. The latest fixes (kit `9.9.0`, `Rokt-Widget` `5.7.0`) are only available with Swift Package Manager.
 
-In Expo apps, use `iosKits: ["mParticle-Rokt"]` for standard Rokt placements. With `iosDependencyManager: 'cocoapods'`, the Expo plugin pins `mParticle-Rokt` to `>= 9.3.1, < 10.0`. It does not add payment-extension pods or URL callback forwarding in this release.
+In Expo apps, use `iosKits: ["mParticle-Rokt"]` for standard Rokt placements. With `iosDependencyManager: 'cocoapods'`, the Expo plugin pins `mParticle-Rokt` to `>= 9.7.6, < 10.0`. It does not add payment-extension pods or URL callback forwarding in this release.
 
 See [MIGRATING.md](./MIGRATING.md) for release-specific migration guidance.
 
@@ -357,13 +357,13 @@ Every mParticle and Rokt SDK must come from Swift Package Manager, and none from
 
 ```ruby
 $RNMParticleSPMKits = ['mParticle-Rokt', 'mParticle-Braze-14']
-$RNMParticleSPMCoreVersion = '9.7.4'
+$RNMParticleSPMCoreVersion = '9.9.0'
 ```
 
 - `$RNMParticleSPMKits` lists kits by CocoaPods name. [`ios/mparticle_spm_kits.json`](./ios/mparticle_spm_kits.json) maps every kit of the mParticle Apple SDK to its Swift package, including `mParticle-Kochava-9` and `mParticle-Kochava-No-Tracking-9`, which ship only as Swift packages, and `RoktSDKPlus`, which already includes `mParticle-Rokt` and is supported only from Swift Package Manager. For any other kit, give `{ url: '…', product: '…', version: '…' }`.
-- `$RNMParticleSPMCoreVersion` pins the core SDK. It defaults to the version this release was tested with. A kit without a version gets the core's, since mParticle kits are released with the core.
+- `$RNMParticleSPMCoreVersion` pins the core SDK. It defaults to the version this release was tested with. Use `9.9.0` or newer: `pod install` warns when the pin is older, because older versions miss security fixes. A kit without a version gets the core's, since mParticle kits are released with the core.
 
-**What `pod install` changes.** On each `pod install`, this package edits your app's `.xcodeproj`: it adds a Swift package reference for the core SDK and each kit, pinned to the exact version, and links each package's product into every iOS application target that uses this package. It unlinks every kit from `ios/mparticle_spm_kits.json` that `$RNMParticleSPMKits` does not list, including one you added by hand or switched to another major version, and removes its package reference once no target links it. It never removes or replaces a package from any other URL, such as a kit you gave by `url:`: remove that in Xcode. It prints every change (`[mParticle] MyApp <- mParticle-Rokt 9.7.4`), and running it again changes nothing. It stops `pod install` with an error if a pod would add a second copy of the SDKs. Commit the `.xcodeproj` change and `ios/<App>.xcworkspace/xcshareddata/swiftpm/Package.resolved`, so every build resolves the same versions.
+**What `pod install` changes.** On each `pod install`, this package edits your app's `.xcodeproj`: it adds a Swift package reference for the core SDK and each kit, pinned to the exact version, and links each package's product into every iOS application target that uses this package. It unlinks every kit from `ios/mparticle_spm_kits.json` that `$RNMParticleSPMKits` does not list, including one you added by hand or switched to another major version, and removes its package reference once no target links it. It never removes or replaces a package from any other URL, such as a kit you gave by `url:`: remove that in Xcode. It prints every change (`[mParticle] MyApp <- mParticle-Rokt 9.9.0`), and running it again changes nothing. It stops `pod install` with an error if a pod would add a second copy of the SDKs. Commit the `.xcodeproj` change and `ios/<App>.xcworkspace/xcshareddata/swiftpm/Package.resolved`, so every build resolves the same versions.
 
 **Linkage.** This package's pod is always built as a static framework, so it works with each CocoaPods linkage:
 
@@ -386,7 +386,7 @@ $RNMParticleSPMCoreVersion = '9.7.4'
 
 ### CocoaPods (deprecated)
 
-To take the mParticle SDKs from CocoaPods instead, set this at the top of `ios/Podfile`, before any `target` block, and declare the kit pods, such as `pod 'mParticle-Rokt', '>= 9.3.1', '< 10.0'`:
+To take the mParticle SDKs from CocoaPods instead, set this at the top of `ios/Podfile`, before any `target` block, and declare the kit pods, such as `pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'`. CocoaPods trunk became read-only on 2 December 2026, so CocoaPods has the mParticle SDKs up to 9.7.6; 9.9.0 and later, including the latest fixes, are only available with Swift Package Manager:
 
 ```ruby
 $RNMParticleDisableSPM = true

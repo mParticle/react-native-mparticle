@@ -98,9 +98,9 @@ The Rokt section also demonstrates:
 - Rokt event listeners for callbacks and placement events
 - Using `RoktLayoutView` as an embedded placeholder component
 
-On Android, the Rokt session APIs require `android-core` and
-`android-rokt-kit` `6.0.0` or newer. Apps that include `android-rokt-kit`
-`6.0.0` must build with `compileSdk` 35+ and Android Gradle Plugin 8.6+. If
+On Android, this package requires `android-core` and `android-rokt-kit`
+`6.2.0` or newer. Apps that include `android-rokt-kit` 6.x must build with
+`compileSdk` 35+ and Android Gradle Plugin 8.6+. If
 configured, the shared Expo `customBaseUrl` setting is applied to Android through
 `NetworkOptions.setCustomBaseURL`.
 
@@ -204,7 +204,7 @@ Check `ios/Podfile` for:
 - Kit pods (if specified):
 
   ```ruby
-  pod 'mParticle-Rokt', '>= 9.3.1', '< 10.0'
+  pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'
   ```
 
 ### Verify Android Integration
@@ -263,7 +263,7 @@ Check `android/app/build.gradle` for kit dependencies (if specified):
 ```gradle
 dependencies {
     // mParticle kits
-    implementation "com.mparticle:android-rokt-kit:[6.0.0, 7.0)"
+    implementation "com.mparticle:android-rokt-kit:[6.2.0, 7.0)"
 }
 ```
 

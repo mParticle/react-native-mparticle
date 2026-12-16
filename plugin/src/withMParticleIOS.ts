@@ -412,8 +412,8 @@ const KIT_TRANSITIVE_DEPENDENCIES: Record<string, string[]> = {
 };
 
 const KIT_VERSION_REQUIREMENTS: Record<string, string> = {
-  // 9.3.1 is the first kit declaring Rokt-Widget ~> 5.3; 9.3.0 still allows ~> 5.2.
-  'mParticle-Rokt': "'>= 9.3.1', '< 10.0'",
+  // CocoaPods trunk is read-only: 9.7.6 is the newest mParticle-Rokt published there.
+  'mParticle-Rokt': "'>= 9.7.6', '< 10.0'",
 };
 
 /**

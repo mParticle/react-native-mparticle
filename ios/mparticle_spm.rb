@@ -7,7 +7,7 @@
 #
 #   $RNMParticleSPMKits = ['mParticle-Rokt']   # kits by pod name, from ios/mparticle_spm_kits.json,
 #                                              # or { url:, product:, version: } for any other kit
-#   $RNMParticleSPMCoreVersion = '9.7.4'       # exact core SDK version; kits without one get it too
+#   $RNMParticleSPMCoreVersion = '9.9.0'       # exact core SDK version; kits without one get it too
 #   $RNMParticleDisableSPM = true              # take the SDKs from CocoaPods instead
 #
 # On each `pod install` in this mode:
@@ -28,7 +28,9 @@ module MParticleSPM
   CORE_URL = 'https://github.com/mParticle/mparticle-apple-sdk'.freeze
   CORE_PRODUCT = 'mParticle-Apple-SDK'.freeze
   # Default core version when the Podfile sets none. Bump with each tested native release.
-  DEFAULT_CORE_VERSION = '9.7.4'.freeze
+  DEFAULT_CORE_VERSION = '9.9.0'.freeze
+  # Oldest core version with the latest security fixes. A Podfile pin below it still links, with a warning.
+  MIN_CORE_VERSION = '9.9.0'.freeze
   # Kits by their CocoaPods name. The Expo config plugin reads the same file.
   KITS = JSON.parse(File.read(File.join(__dir__, 'mparticle_spm_kits.json')))['kits'].freeze
   # Packages this file unlinks when the Podfile does not list them. A package from any other URL, such
@@ -195,8 +197,20 @@ module MParticleSPM
     end
   end
 
+  def self.warn_outdated_core_version
+    return if Gem::Version.new(core_version) >= Gem::Version.new(MIN_CORE_VERSION)
+
+    Pod::UI.warn "[mParticle] $RNMParticleSPMCoreVersion is #{core_version}, which is older than #{MIN_CORE_VERSION} " \
+                 "and misses security fixes. Set it to #{MIN_CORE_VERSION} or a newer 9.x, or remove it to use " \
+                 "#{DEFAULT_CORE_VERSION}. In an Expo app, change or remove the config plugin's iosSdkVersion " \
+                 "instead: prebuild rewrites this Podfile line."
+  rescue ArgumentError
+    nil
+  end
+
   def self.link_packages(installer)
     packages = [{ url: CORE_URL, product: CORE_PRODUCT, version: core_version }] + kits
+    warn_outdated_core_version
     touched = {}
     application_targets(installer).each do |project, target|
       packages.each do |pkg|
