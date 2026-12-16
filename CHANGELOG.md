@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Report this SDK's version to mParticle on Android instead of an empty string, so kits receive it
 
+## [4.0.2] - 2026-12-16
+
+### Fixed
+
+- Report the wrapper SDK version on Android
+- Report the package version as the iOS wrapper SDK version
+
+### Changed
+
+- Bump the minor-and-patch group across 2 directories with 9 updates
+- Remove agent instruction files
+
 ## [4.0.1] - 2026-12-11
 
 ### Fixed
@@ -654,7 +666,8 @@ Initial rewrite as a React Native module.
 
 - Initial release with core mParticle SDK integration
 
-[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.1...HEAD
+[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.2...HEAD
+[4.0.2]: https://github.com/mParticle/react-native-mparticle/compare/4.0.1...4.0.2
 [4.0.1]: https://github.com/mParticle/react-native-mparticle/compare/4.0.0...4.0.1
 [4.0.0]: https://github.com/mParticle/react-native-mparticle/compare/3.4.0...4.0.0
 [3.4.0]: https://github.com/mParticle/react-native-mparticle/compare/3.3.6...3.4.0

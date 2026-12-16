@@ -12,7 +12,7 @@
 #import "RoktPlaceholderRegistry.h"
 
 // The published package version; scripts/bump-version.sh writes it at release.
-static NSString *const RNMParticleWrapperSdkVersion = @"4.0.1";
+static NSString *const RNMParticleWrapperSdkVersion = @"4.0.2";
 
 #ifdef RCT_NEW_ARCH_ENABLED
 #import <RNMParticle/RNMParticle.h>
