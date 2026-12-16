@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Report this SDK's version to mParticle on Android instead of an empty string, so kits receive it
 
+## [4.0.3] - 2026-12-16
+
+### Fixed
+
+- Require mParticle Apple SDK 9.9.0 and Android SDK 6.2.0
+
+### Changed
+
+- Bump the security group across 2 directories with 1 update
+- Bump org.jlleitschuh.gradle.ktlint from 14.2.0 to 15.0.0 in /android in the major group across 1 directory
+
 ## [4.0.2] - 2026-12-16
 
 ### Fixed
@@ -666,7 +677,8 @@ Initial rewrite as a React Native module.
 
 - Initial release with core mParticle SDK integration
 
-[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.2...HEAD
+[unreleased]: https://github.com/mParticle/react-native-mparticle/compare/4.0.3...HEAD
+[4.0.3]: https://github.com/mParticle/react-native-mparticle/compare/4.0.2...4.0.3
 [4.0.2]: https://github.com/mParticle/react-native-mparticle/compare/4.0.1...4.0.2
 [4.0.1]: https://github.com/mParticle/react-native-mparticle/compare/4.0.0...4.0.1
 [4.0.0]: https://github.com/mParticle/react-native-mparticle/compare/3.4.0...4.0.0
