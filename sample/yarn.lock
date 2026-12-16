@@ -11,15 +11,6 @@
     js-tokens "^4.0.0"
     picocolors "^1.1.1"
 
-"@babel/code-frame@^7.29.17":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/code-frame/-/code-frame-7.29.17.tgz#3a627119ecce63a24a9c2aca5eec7255365bbfed"
-  integrity sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==
-  dependencies:
-    "@babel/helper-validator-identifier" "^7.29.17"
-    js-tokens "^4.0.0"
-    picocolors "^1.1.1"
-
 "@babel/compat-data@^7.28.6", "@babel/compat-data@^7.29.7":
   version "7.29.7"
   resolved "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.7.tgz#6f0237f0f36d2e51c0570a636faed9d2d0efe629"
@@ -62,17 +53,6 @@
   dependencies:
     "@babel/parser" "^7.29.8"
     "@babel/types" "^7.29.8"
-    "@jridgewell/gen-mapping" "^0.3.12"
-    "@jridgewell/trace-mapping" "^0.3.28"
-    jsesc "^3.0.2"
-
-"@babel/generator@^7.29.17":
-  version "7.29.19"
-  resolved "https://registry.yarnpkg.com/@babel/generator/-/generator-7.29.19.tgz#baca2dc548342dede0e61841194adb2af3c7fb37"
-  integrity sha512-P2hbWVD3zUH/mqEj1AfNmyVcyWsSlTP1UyEIY9rd1fGjtapJR07DHIOvAGvDsgownmx/TUGK47MB1hbl3hIf7g==
-  dependencies:
-    "@babel/parser" "^7.29.19"
-    "@babel/types" "^7.29.18"
     "@jridgewell/gen-mapping" "^0.3.12"
     "@jridgewell/trace-mapping" "^0.3.28"
     jsesc "^3.0.2"
@@ -127,11 +107,6 @@
     debug "^4.4.3"
     lodash.debounce "^4.0.8"
     resolve "^1.22.11"
-
-"@babel/helper-globals@^7.29.17":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/helper-globals/-/helper-globals-7.29.17.tgz#6bbfd1baba66b70e212dfd23cfe960783e3d3ed6"
-  integrity sha512-SeQUwFlH8hH1vjUmBFeqwxt6Nsjp01MKEZOtZPJ86lpA4GBdb/o0dShjC+Awf7v74/+84KIL1RiJ4TOJj6gU+A==
 
 "@babel/helper-globals@^7.29.7":
   version "7.29.7"
@@ -201,20 +176,10 @@
     "@babel/traverse" "^7.29.7"
     "@babel/types" "^7.29.7"
 
-"@babel/helper-string-parser@^7.29.17":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz#40e970a3a3572455bb176a51fe27f2deb5c34b8f"
-  integrity sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==
-
 "@babel/helper-string-parser@^7.29.7":
   version "7.29.7"
   resolved "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.7.tgz#7f0871d99824d23137d60f86fcf6130fd5a1b51f"
   integrity sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==
-
-"@babel/helper-validator-identifier@^7.29.17":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz#56bfa9aac96451af5d97f6bb58740d822078f51e"
-  integrity sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==
 
 "@babel/helper-validator-identifier@^7.29.7":
   version "7.29.7"
@@ -249,13 +214,6 @@
   integrity sha512-CjXrNHTnvqBVqHgdBysY3vk2T8tpJHb5/RMeHJBTyVa9xgugCB0CJTx/3oO8RV2QRQP391RWpB7D6hLjm8V9uA==
   dependencies:
     "@babel/types" "^7.29.8"
-
-"@babel/parser@^7.29.17", "@babel/parser@^7.29.18", "@babel/parser@^7.29.19", "@babel/parser@^7.29.9":
-  version "7.29.19"
-  resolved "https://registry.yarnpkg.com/@babel/parser/-/parser-7.29.19.tgz#f30ac9cadcf53d9162953adebd75fe758b7cbdde"
-  integrity sha512-zLFoY8ICIT25yZLAN+y6TwE6B2tCqS0N68EKlsIIaF+7l2uYt10aytozcrz8rd3NIyYSJmDPw1cGmsHj0ePprg==
-  dependencies:
-    "@babel/types" "^7.29.18"
 
 "@babel/plugin-bugfix-firefox-class-in-computed-class-key@^7.29.7":
   version "7.29.7"
@@ -1031,15 +989,6 @@
     "@babel/parser" "^7.29.7"
     "@babel/types" "^7.29.7"
 
-"@babel/template@^7.29.17":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/template/-/template-7.29.17.tgz#1c6637fff5dadaa4fab9580880b34580f4908f96"
-  integrity sha512-D4nOLKOzIBwn7/Z78h3UPEwzFObmPVTukBJ9+63BijgMVeLj6mQ77FJb6YCZ4QBo6VjAk/yj4QnpKusTcBy6vA==
-  dependencies:
-    "@babel/code-frame" "^7.29.17"
-    "@babel/parser" "^7.29.17"
-    "@babel/types" "^7.29.17"
-
 "@babel/traverse@^7.29.0", "@babel/traverse@^7.29.7", "@babel/traverse@^7.29.8":
   version "7.29.8"
   resolved "https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.8.tgz#4111014cdc71a0f95d9471907590baa0b8a6b28a"
@@ -1053,19 +1002,6 @@
     "@babel/types" "^7.29.8"
     debug "^4.3.1"
 
-"@babel/traverse@^7.29.10":
-  version "7.29.18"
-  resolved "https://registry.yarnpkg.com/@babel/traverse/-/traverse-7.29.18.tgz#b9d69864e44d51e635b85052689273b89d159821"
-  integrity sha512-4d9bEGBJqWmJAih7+fkSQQIzcnmzhXhk4Y7s3iBNj+EMBN/IkmX//3wa0HG0hH4vzf0oJfbqg0FWCmVn7rTFAQ==
-  dependencies:
-    "@babel/code-frame" "^7.29.17"
-    "@babel/generator" "^7.29.17"
-    "@babel/helper-globals" "^7.29.17"
-    "@babel/parser" "^7.29.18"
-    "@babel/template" "^7.29.17"
-    "@babel/types" "^7.29.18"
-    debug "^4.3.1"
-
 "@babel/types@^7.0.0", "@babel/types@^7.20.7", "@babel/types@^7.28.2", "@babel/types@^7.29.0", "@babel/types@^7.29.7", "@babel/types@^7.29.8", "@babel/types@^7.3.3", "@babel/types@^7.4.4":
   version "7.29.8"
   resolved "https://registry.npmjs.org/@babel/types/-/types-7.29.8.tgz#1229eef31d85156d70fa3f4cd859376d0eaf6863"
@@ -1073,14 +1009,6 @@
   dependencies:
     "@babel/helper-string-parser" "^7.29.7"
     "@babel/helper-validator-identifier" "^7.29.7"
-
-"@babel/types@^7.29.17", "@babel/types@^7.29.18":
-  version "7.29.18"
-  resolved "https://registry.yarnpkg.com/@babel/types/-/types-7.29.18.tgz#a00bedd2847e7daa2ad3195b43bd7bbccc3313e2"
-  integrity sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==
-  dependencies:
-    "@babel/helper-string-parser" "^7.29.17"
-    "@babel/helper-validator-identifier" "^7.29.17"
 
 "@bcoe/v8-coverage@^0.2.3":
   version "0.2.3"
@@ -1645,18 +1573,18 @@
   resolved "https://registry.yarnpkg.com/@react-native/assets-registry/-/assets-registry-0.86.3.tgz#c9fd9c0d709133a70738697c0033af83ffa1c21e"
   integrity sha512-TDhgCZA4wjJg84d5A9swiOQYPIWSKEEVdg9IwMFZDupQzW/F3QoLUrfAJOcalgqTDA9/buTB8awhE3Whwg6u9Q==
 
-"@react-native/babel-plugin-codegen@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/babel-plugin-codegen/-/babel-plugin-codegen-0.88.2.tgz#a335006879773ed31a24277070815b8a40b4a22a"
-  integrity sha512-YtJCKfzFnGKOAGRrJhNTvs/eRlD+Fs8TIB74mWl9ZWWdM6rrfebaYb/PtNvqK8ZpwvBpJk9UROw3HCNup9UFYg==
+"@react-native/babel-plugin-codegen@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/babel-plugin-codegen/-/babel-plugin-codegen-0.86.3.tgz#e5af8fffc8bdeedcc0019afc988e53c8cb18c207"
+  integrity sha512-O6Xza4JBGPIU8J7YbKTyBoYL4thpy8jMW/oaLDWdAyOwYHKIjK47pAL5HUEbOe2bWz2PEKjbYRF2ApkJv1ottQ==
   dependencies:
     "@babel/traverse" "^7.29.0"
-    "@react-native/codegen" "0.88.2"
+    "@react-native/codegen" "0.86.3"
 
-"@react-native/babel-preset@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/babel-preset/-/babel-preset-0.88.2.tgz#3b3f318ee127927fabda660ab8bce9a953971e38"
-  integrity sha512-8U8aNrgK4xSZK+Ci4pJx9DYdfRUId0qTBchLUrsO5btKzkKQsisR2twDgxmP6j/DL5QtT21HlY4QtR6aQG8fSg==
+"@react-native/babel-preset@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/babel-preset/-/babel-preset-0.86.3.tgz#c5428f57dda0ff09c9042c72e8acb959e4f9c93b"
+  integrity sha512-/eqs/Hy9RZRcjdcs4wj3Cqmxvtb3NM5g+Uuh1RIvsjynMO8PRsrVWWLWgBcZL/jYUo+ogXd2NFB0W8L5Bg89xw==
   dependencies:
     "@babel/core" "^7.25.2"
     "@babel/plugin-proposal-export-default-from" "^7.24.7"
@@ -1687,9 +1615,9 @@
     "@babel/plugin-transform-runtime" "^7.24.7"
     "@babel/plugin-transform-typescript" "^7.25.2"
     "@babel/plugin-transform-unicode-regex" "^7.24.7"
-    "@react-native/babel-plugin-codegen" "0.88.2"
+    "@react-native/babel-plugin-codegen" "0.86.3"
+    babel-plugin-syntax-hermes-parser "0.36.0"
     babel-plugin-transform-flow-enums "^0.0.2"
-    flow-parser "0.327.0"
     react-refresh "^0.14.0"
 
 "@react-native/codegen@0.86.3":
@@ -1700,19 +1628,6 @@
     "@babel/core" "^7.25.2"
     "@babel/parser" "^7.29.0"
     hermes-parser "0.36.0"
-    invariant "^2.2.4"
-    nullthrows "^1.1.1"
-    tinyglobby "^0.2.15"
-    yargs "^17.6.2"
-
-"@react-native/codegen@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/codegen/-/codegen-0.88.2.tgz#10e65df679e2df9488d57a43983ba6351b7201b1"
-  integrity sha512-ghUtN8yszpUdMQD05veBTPC1uk0mdACAL16XPcKO4HbDgaZPxMD02jPobxDGaoQEbA2o1SjTqABh7Z0qs1zQCg==
-  dependencies:
-    "@babel/core" "^7.25.2"
-    "@babel/parser" "^7.29.0"
-    flow-parser "0.327.0"
     invariant "^2.2.4"
     nullthrows "^1.1.1"
     tinyglobby "^0.2.15"
@@ -1763,16 +1678,16 @@
     serve-static "^1.16.2"
     ws "^7.5.10"
 
-"@react-native/eslint-config@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/eslint-config/-/eslint-config-0.88.2.tgz#c59818bcb38442b495520fa35042d9d82f44ac3d"
-  integrity sha512-XIx4eXdDyCPXJEtkVckddLsa7BCQAxBpyAauo6lwodU1oFBt9Rlt6+x97g2Ci+gVAtM/WDbBEn52huFOcdh4/w==
+"@react-native/eslint-config@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/eslint-config/-/eslint-config-0.86.3.tgz#f5d964bfb4a7fb76b026a34f76a075259d96e0cb"
+  integrity sha512-E30pmSaj5PcFnQ9mugsdXIQzYmeWCcKmc0L+HAWqN1bDYQoLCrQP6+1NZLYE9bSSl1K2n43AI7a7pSwrV3iuQg==
   dependencies:
     "@babel/core" "^7.25.2"
     "@babel/eslint-parser" "^7.25.1"
-    "@react-native/eslint-plugin" "0.88.2"
-    "@typescript-eslint/eslint-plugin" "^8.59.2"
-    "@typescript-eslint/parser" "^8.59.2"
+    "@react-native/eslint-plugin" "0.86.3"
+    "@typescript-eslint/eslint-plugin" "^8.36.0"
+    "@typescript-eslint/parser" "^8.36.0"
     eslint-config-prettier "^8.5.0"
     eslint-plugin-eslint-comments "^3.2.0"
     eslint-plugin-ft-flow "^2.0.1"
@@ -1781,10 +1696,10 @@
     eslint-plugin-react-hooks "^7.0.1"
     eslint-plugin-react-native "^5.0.0"
 
-"@react-native/eslint-plugin@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/eslint-plugin/-/eslint-plugin-0.88.2.tgz#88158fe9d1f41c8b88d2e05d68164bc472e14f49"
-  integrity sha512-osOWQWqZbLxhzdmlxYU3ggpSn0N48wMGB4HKa2bBjzm+5zlr+24e5QKfcCjhNnKpTyTS3zHtiB2QmEp2/TvfqA==
+"@react-native/eslint-plugin@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/eslint-plugin/-/eslint-plugin-0.86.3.tgz#6d9a93b107c4d2aca2465eafe135bbd14cb0ebb8"
+  integrity sha512-f9PX/WD9ZAUg2DCw8Ggf6wA5uNMhu2JBq2C264Rak9L+3trs/sU94YalQ88UQYTVJgYi7kauNVx/tREn8y74+w==
 
 "@react-native/gradle-plugin@0.86.3":
   version "0.86.3"
@@ -1796,40 +1711,35 @@
   resolved "https://registry.yarnpkg.com/@react-native/js-polyfills/-/js-polyfills-0.86.3.tgz#811f1d0bcb44325ed5969425420825a0fbfc3a27"
   integrity sha512-eYIJ0es967+tePBFQDnl/gidVFxLns3fnbiK6rxscQrGodvuUO6hwxpQnfNynJ8MjbbndImXihXjcnJdc7SzJg==
 
-"@react-native/js-polyfills@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/js-polyfills/-/js-polyfills-0.88.2.tgz#2afa2582bb1f19ec106fd2a5c7aab93d06e18ce6"
-  integrity sha512-qdmrWtqwbywTUUUkIOGNYWQm/ZAGdpMEQVCjY4oBlvPdaF8SLxKhvqTX8jpPUTcJ2C6WIhDkmLEn66J0aaeBBA==
-
-"@react-native/metro-babel-transformer@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/metro-babel-transformer/-/metro-babel-transformer-0.88.2.tgz#2c3d191ba719819ebd814802fca689d9560b9d56"
-  integrity sha512-KEMkhUJwLvDTjPY8MQaa0Zr8KBMGjlAXCjHSvA+VXT8U+9IXmjhCqc49f2slVxToL70le82XI9Nq8yso8uAgZg==
+"@react-native/metro-babel-transformer@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/metro-babel-transformer/-/metro-babel-transformer-0.86.3.tgz#4d1bdad66c42a5ec74352551507cd18a2d5e6899"
+  integrity sha512-0nlwVkG0uT9o72nrGTKUz/IqDnCkM4zE0ihe4r+OJcxH93yBdDm58AXJ3EXZeSjv3osHEFXU7ceajdZiS34mTw==
   dependencies:
     "@babel/core" "^7.25.2"
-    "@react-native/babel-preset" "0.88.2"
-    flow-parser "0.327.0"
+    "@react-native/babel-preset" "0.86.3"
+    hermes-parser "0.36.0"
     nullthrows "^1.1.1"
 
-"@react-native/metro-config@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/metro-config/-/metro-config-0.88.2.tgz#b7f165f51aeea6f64bcb95e6cb237291b15a2705"
-  integrity sha512-ZCJX8cHVVfGJupWhLVSjd5mGLfVvBGmuA17d+oa0/vpiPJkeUHcV+aoWq0cMcbI6F+SQBP4BW8lgWUpDPiyzrQ==
+"@react-native/metro-config@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/metro-config/-/metro-config-0.86.3.tgz#3cf9370a11a0e4fea0a8a7599f5999e348e12e7c"
+  integrity sha512-qdzDMepV2xdUhsO4XC7idnnbt8K6+Hd59AjeK9y4KS86fxSQq5oL0TAbqUuajDGR7beNQoYTuS6AowN/zP0oaQ==
   dependencies:
-    "@react-native/js-polyfills" "0.88.2"
-    "@react-native/metro-babel-transformer" "0.88.2"
-    metro-config "^0.87.1"
-    metro-runtime "^0.87.1"
+    "@react-native/js-polyfills" "0.86.3"
+    "@react-native/metro-babel-transformer" "0.86.3"
+    metro-config "^0.84.3"
+    metro-runtime "^0.84.3"
 
 "@react-native/normalize-colors@0.86.3":
   version "0.86.3"
   resolved "https://registry.yarnpkg.com/@react-native/normalize-colors/-/normalize-colors-0.86.3.tgz#50176b5ff6d5533418c5a71c889b37e123d0b3cb"
   integrity sha512-Cv3CDkprb67GrzuaS9BGbBJC/6G4lIw3nyKOHRKTqTTum4bn37y5+R0Z04L8mcbQN85eEohNrRwb7IOM4j6uvg==
 
-"@react-native/typescript-config@0.88.2":
-  version "0.88.2"
-  resolved "https://registry.yarnpkg.com/@react-native/typescript-config/-/typescript-config-0.88.2.tgz#52c312342d1e3d300fed00134e183f05af1ae105"
-  integrity sha512-Hbhuy4p4kCJ66cKIlxO0DFkg2qW/tLht1gZi9KJzccQer/KIiMj+2XC+iQMNci9uAAgDrCItkUKEqw6cR0203g==
+"@react-native/typescript-config@0.86.3":
+  version "0.86.3"
+  resolved "https://registry.npmjs.org/@react-native/typescript-config/-/typescript-config-0.86.3.tgz#481c52da447506e2db9aa676d734275245e6dab7"
+  integrity sha512-HjYnjYUVP88Z/0YPGQ4ErRsEirCzccNYGuoldv6uhiK93aVnIdv7+8sbROmqcJv6BI6R+Kf0iBlN3gSG9Au+jg==
 
 "@react-native/virtualized-lists@0.86.3":
   version "0.86.3"
@@ -1972,7 +1882,7 @@
   dependencies:
     "@types/yargs-parser" "*"
 
-"@typescript-eslint/eslint-plugin@^8.59.2":
+"@typescript-eslint/eslint-plugin@^8.36.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.74.0.tgz#153c657b8c6b844986a25f7a7814c4a983f1512b"
   integrity sha512-z3KXk1+Vm+d82ZRplOoC89ho4Rf1da5ju6sx8//92GnN532U62DGPjECXkkVqtYzIv0zoJlpO39SX2Z9tk6LVw==
@@ -1986,7 +1896,7 @@
     natural-compare "^1.4.0"
     ts-api-utils "^2.5.0"
 
-"@typescript-eslint/parser@^8.59.2":
+"@typescript-eslint/parser@^8.36.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/parser/-/parser-8.74.0.tgz#9e6f795443f596585acc289ad0846366e69fa1d6"
   integrity sha512-ecr8AYdig7avVkxaHdQvxHnIJ/mOyliO4Gv/uWF8q69vBew/z3sexqBwHUZX5Vql+Ns0w4sH6gBLkICGbOvJkA==
@@ -3591,30 +3501,6 @@ flow-enums-runtime@^0.0.6:
   resolved "https://registry.npmjs.org/flow-enums-runtime/-/flow-enums-runtime-0.0.6.tgz#5bb0cd1b0a3e471330f4d109039b7eba5cb3e787"
   integrity sha512-3PYnM29RFXwvAN6Pc/scUfkI7RwhQ/xqyLUyPNlXUp9S40zI8nup9tUSrTLSVnWGBN38FNiGWbwZOB6uR4OGdw==
 
-flow-estree@0.327.0:
-  version "0.327.0"
-  resolved "https://registry.yarnpkg.com/flow-estree/-/flow-estree-0.327.0.tgz#59c1b87cc6c5dd7ad195ac059e9f8efa6c28c2df"
-  integrity sha512-f9vK751YUzD0qaHSpKc5/qQM6gqOlgGS+4ZRqTNcZOpVqn3mC55yEQ6dUG2K1eaVm5FbKkz9CFWe6XNvrkQFQg==
-
-flow-estree@0.336.0:
-  version "0.336.0"
-  resolved "https://registry.yarnpkg.com/flow-estree/-/flow-estree-0.336.0.tgz#e9e90c68ac69b078b2d167588e47a11e5d240d86"
-  integrity sha512-0VaGWHJourzh88otU5bVJ4Z/oIsD+R6yaeR0Q8t8dezsKQI/RLi5m3fNzkiLYLhJ+YwM3JRSKlOqGplOI5Yo3w==
-
-flow-parser@0.327.0:
-  version "0.327.0"
-  resolved "https://registry.yarnpkg.com/flow-parser/-/flow-parser-0.327.0.tgz#05ab7e7ab6304a992a151cc89faf9111d89d8596"
-  integrity sha512-/MYZ5hXWf5ozpbdfUDmazMgQXviLxWEiRLH3MppEGDdW0itRVqmB5UaU7QX+SBCDNiq+gEesSVn8nlxmPDyDkw==
-  dependencies:
-    flow-estree "0.327.0"
-
-flow-parser@0.336.0:
-  version "0.336.0"
-  resolved "https://registry.yarnpkg.com/flow-parser/-/flow-parser-0.336.0.tgz#5c34f8a97edfa241d3e71c7a1dcd99a56b1cc2bc"
-  integrity sha512-O8QvQf/B3rBF+eagcc9/WMAjfJoaKckdgSd8PT/qvMIIe4ZjVKrSqV5SDnRFAKY0VrE8r5C4ADYgvYhmwkWADA==
-  dependencies:
-    flow-estree "0.336.0"
-
 for-each@^0.3.3, for-each@^0.3.5:
   version "0.3.5"
   resolved "https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz#d650688027826920feeb0af747ee7b9421a41d47"
@@ -4904,28 +4790,10 @@ metro-babel-transformer@0.84.6:
     metro-cache-key "0.84.6"
     nullthrows "^1.1.1"
 
-metro-babel-transformer@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-babel-transformer/-/metro-babel-transformer-0.87.3.tgz#aebac3e9dfdeee9fd66a336fd213d67e03099236"
-  integrity sha512-HtbEBlMLywNWEFNNq92smarzDLUKZcqoykq9YWfkgNN7Xm8pNGMCFoaV6NAOs7OSL8biJdbaKBr1BWPD41KHeg==
-  dependencies:
-    "@babel/core" "^7.25.2"
-    flow-enums-runtime "^0.0.6"
-    flow-parser "0.336.0"
-    metro-cache-key "0.87.3"
-    nullthrows "^1.1.1"
-
 metro-cache-key@0.84.6:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/metro-cache-key/-/metro-cache-key-0.84.6.tgz#a51b31a9f760629f6c50651838fed6cb3d80748b"
   integrity sha512-6tyXt1BZ/3U183XV48oif7Nm65TE+pTo0Vs31u4FxMgqiYQR/SiSr3RoXn3pmy4pd280ZmLmct0x3jZpu0pV4A==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-
-metro-cache-key@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-cache-key/-/metro-cache-key-0.87.3.tgz#311b17d9b5afbeb338a87693ed8d4e7ffc3e783a"
-  integrity sha512-GZmydYeCV/A2RNJXTEmdeoYmxG6Grq9Wj2Zqi53W+W2psc6lTTbuabNOogsTHqnUoqdF80UbO+PQSFBgwHwj+Q==
   dependencies:
     flow-enums-runtime "^0.0.6"
 
@@ -4938,16 +4806,6 @@ metro-cache@0.84.6:
     flow-enums-runtime "^0.0.6"
     https-proxy-agent "^7.0.5"
     metro-core "0.84.6"
-
-metro-cache@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-cache/-/metro-cache-0.87.3.tgz#4458927e69f575a3b1f36cd86e2e5b13fdbfce33"
-  integrity sha512-osREd4eXHIsCCIE2PQlDThtM6qSaZfY59jVdaIRUjixU6emI/RrUetoSEjdAdBoCh95C+f4O51oRgFdwRU3Q0w==
-  dependencies:
-    exponential-backoff "^3.1.1"
-    flow-enums-runtime "^0.0.6"
-    https-proxy-agent "^7.0.5"
-    metro-core "0.87.3"
 
 metro-config@0.84.6, metro-config@^0.84.3:
   version "0.84.6"
@@ -4963,19 +4821,6 @@ metro-config@0.84.6, metro-config@^0.84.3:
     metro-runtime "0.84.6"
     yaml "^2.6.1"
 
-metro-config@0.87.3, metro-config@^0.87.1:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-config/-/metro-config-0.87.3.tgz#4614d972d7ed032102ba351db0ce3c53efd08a1e"
-  integrity sha512-Y68gCZgzg3KrIRpNQAnPTyucfC0e4v7xBiaaEMZEytthqZ8G1kWyRNbwVMN0Bq4ME1kfYAqDH2aSEwEA7a/PrA==
-  dependencies:
-    connect "^3.6.5"
-    flow-enums-runtime "^0.0.6"
-    jest-validate "^29.7.0"
-    metro "0.87.3"
-    metro-cache "0.87.3"
-    metro-core "0.87.3"
-    metro-runtime "0.87.3"
-
 metro-core@0.84.6, metro-core@^0.84.3:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/metro-core/-/metro-core-0.84.6.tgz#de27655d3551202b407ffa75465cb705007356a8"
@@ -4984,15 +4829,6 @@ metro-core@0.84.6, metro-core@^0.84.3:
     flow-enums-runtime "^0.0.6"
     lodash.throttle "^4.1.1"
     metro-resolver "0.84.6"
-
-metro-core@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-core/-/metro-core-0.87.3.tgz#d039be97779e5791ac00c520301c1e2b643d528f"
-  integrity sha512-9aleh7DWSQpyntLnDALf86LGIg3NgDST/HEmEeR51CuiHfrzIN08aCbe9y+OAqPzFUOzgUfYMVGfgQOIbitigA==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-    lodash.throttle "^4.1.1"
-    metro-resolver "0.87.3"
 
 metro-file-map@0.84.6:
   version "0.84.6"
@@ -5009,30 +4845,10 @@ metro-file-map@0.84.6:
     nullthrows "^1.1.1"
     walker "^1.0.7"
 
-metro-file-map@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-file-map/-/metro-file-map-0.87.3.tgz#e914a6d8317fa17e77c1336c7fba61b903a05e3e"
-  integrity sha512-onUyGnS8pkLDf6pSvu6GyETu6CPUd5IAk8Mqhn5P3WqBHexBS6bvbMMVuuc350dleA6HH6Emx//0KP5cEBUOCg==
-  dependencies:
-    debug "^4.4.0"
-    fb-watchman "^2.0.0"
-    flow-enums-runtime "^0.0.6"
-    invariant "^2.2.4"
-    jest-worker "^29.7.0"
-    nullthrows "^1.1.1"
-
 metro-minify-terser@0.84.6:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/metro-minify-terser/-/metro-minify-terser-0.84.6.tgz#dcf4c84c42d8f797fdaeda285a453623c5fcb884"
   integrity sha512-SqhB/Kxrw0XfyW0k8mEscqX/CQopm6Fp3EpdSIPzvKfGgQp9bTMahg9PAdVsXUmIWwErbmFw1VqB+VFBOKksUw==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-    terser "^5.15.0"
-
-metro-minify-terser@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-minify-terser/-/metro-minify-terser-0.87.3.tgz#f95324fe4b106cbb3a4b67a323e90bda5ca53ca4"
-  integrity sha512-9IS44WPQljNEutnDCynZa1Dol+Moj51U7lEfFEqYl0G7W8RkNURKwMq1ctibU3U7ZDS+IkLw1cfVsG8ytAGOfA==
   dependencies:
     flow-enums-runtime "^0.0.6"
     terser "^5.15.0"
@@ -5044,25 +4860,10 @@ metro-resolver@0.84.6:
   dependencies:
     flow-enums-runtime "^0.0.6"
 
-metro-resolver@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-resolver/-/metro-resolver-0.87.3.tgz#43dc84ca0d50243cc624bba5ad66f907a9a9e098"
-  integrity sha512-O82NUc8KRKem9oxMzADl6a9u7H2hpKt4I9vfApZsBYmc3wlwP4UgffZJZxd8P0KrbY5CYkgW30ou17/W+ujM4w==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-
 metro-runtime@0.84.6, metro-runtime@^0.84.3:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/metro-runtime/-/metro-runtime-0.84.6.tgz#13062c0cff49617e5f2dc3ef9063ab22ab018d56"
   integrity sha512-47EYO/DOai0PA3GoAyDpyXOgHNMwbl/Z9dQlQineDLHkpD42xOwMrIx1crT0+n6F+aGoEyxZmeFwfMzaIqVqKQ==
-  dependencies:
-    "@babel/runtime" "^7.25.0"
-    flow-enums-runtime "^0.0.6"
-
-metro-runtime@0.87.3, metro-runtime@^0.87.1:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-runtime/-/metro-runtime-0.87.3.tgz#d7e4c8ff9a0acc3da37a2f30cd43ddc7c97095da"
-  integrity sha512-2kGsO2ouF5V8m9teQcrmCbH9HonkxgNpyFq1t36x78Xc2fZ3CsE/sKnntEmHS7Uj8bgeObjaXa92caTRk0D6ww==
   dependencies:
     "@babel/runtime" "^7.25.0"
     flow-enums-runtime "^0.0.6"
@@ -5082,21 +4883,6 @@ metro-source-map@0.84.6, metro-source-map@^0.84.3:
     source-map "^0.5.6"
     vlq "^1.0.0"
 
-metro-source-map@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-source-map/-/metro-source-map-0.87.3.tgz#7425e196d7fccb64b4fa19c12f141cd7d89a4c80"
-  integrity sha512-kvgC0nIP1emXDiMLhmcy1AOxZrfPMWxrvYqOMNVXvKbObtakGXqu60WpeSVlzo3VBfXCMmZDBz1SvsP80Ug+kQ==
-  dependencies:
-    "@babel/core" "^7.25.2"
-    "@babel/traverse" "^7.29.10"
-    "@babel/types" "^7.29.8"
-    flow-enums-runtime "^0.0.6"
-    invariant "^2.2.4"
-    metro-symbolicate "0.87.3"
-    nullthrows "^1.1.1"
-    ob1 "0.87.3"
-    source-map "^0.5.6"
-
 metro-symbolicate@0.84.6:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/metro-symbolicate/-/metro-symbolicate-0.84.6.tgz#f1898d7fb040c303a1867ca46da8b9eda217ab09"
@@ -5105,18 +4891,6 @@ metro-symbolicate@0.84.6:
     flow-enums-runtime "^0.0.6"
     invariant "^2.2.4"
     metro-source-map "0.84.6"
-    nullthrows "^1.1.1"
-    source-map "^0.5.6"
-    vlq "^1.0.0"
-
-metro-symbolicate@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-symbolicate/-/metro-symbolicate-0.87.3.tgz#3b4e3510409d7f76cdaf257de0311e4fa78a7b2a"
-  integrity sha512-koHM4gA6iE7OSYACKvJCg/N/9QK6i7vrA3l4gMKtK1Z7XfQVixtWiUTqf+XTkGdVTjioHmlTF/MmG+BmfL301w==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-    invariant "^2.2.4"
-    metro-source-map "0.87.3"
     nullthrows "^1.1.1"
     source-map "^0.5.6"
     vlq "^1.0.0"
@@ -5130,18 +4904,6 @@ metro-transform-plugins@0.84.6:
     "@babel/generator" "^7.29.1"
     "@babel/template" "^7.28.6"
     "@babel/traverse" "^7.29.0"
-    flow-enums-runtime "^0.0.6"
-    nullthrows "^1.1.1"
-
-metro-transform-plugins@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-transform-plugins/-/metro-transform-plugins-0.87.3.tgz#132c670439f6407c71f97346618257b50ffd7360"
-  integrity sha512-43+RwCr2EV6KaulqxDDxt0c2hVApVQ364YY5aSNZTbsIb16kwZmUsEeKXko1fc89J5eV2xUIcR+6SKQqzQqtkg==
-  dependencies:
-    "@babel/core" "^7.25.2"
-    "@babel/generator" "^7.29.1"
-    "@babel/template" "^7.28.6"
-    "@babel/traverse" "^7.29.10"
     flow-enums-runtime "^0.0.6"
     nullthrows "^1.1.1"
 
@@ -5162,26 +4924,6 @@ metro-transform-worker@0.84.6:
     metro-minify-terser "0.84.6"
     metro-source-map "0.84.6"
     metro-transform-plugins "0.84.6"
-    nullthrows "^1.1.1"
-
-metro-transform-worker@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro-transform-worker/-/metro-transform-worker-0.87.3.tgz#959bf16e5bd6abb29f2e35455527eeae1af89b90"
-  integrity sha512-XchqDAB4g1tImWOuEqHOvSMqIA4ZS1vNy38r8+vU+RvPDz9kva0oYa1S06/RDlYT0xqogQekBNA1n7/rWWzWFw==
-  dependencies:
-    "@babel/core" "^7.25.2"
-    "@babel/generator" "^7.29.1"
-    "@babel/parser" "^7.29.9"
-    "@babel/types" "^7.29.8"
-    "@jridgewell/sourcemap-codec" "^1.5.0"
-    flow-enums-runtime "^0.0.6"
-    metro "0.87.3"
-    metro-babel-transformer "0.87.3"
-    metro-cache "0.87.3"
-    metro-cache-key "0.87.3"
-    metro-minify-terser "0.87.3"
-    metro-source-map "0.87.3"
-    metro-transform-plugins "0.87.3"
     nullthrows "^1.1.1"
 
 metro@0.84.6, metro@^0.84.3:
@@ -5220,48 +4962,6 @@ metro@0.84.6, metro@^0.84.3:
     metro-symbolicate "0.84.6"
     metro-transform-plugins "0.84.6"
     metro-transform-worker "0.84.6"
-    mime-types "^3.0.1"
-    nullthrows "^1.1.1"
-    serialize-error "^2.1.0"
-    source-map "^0.5.6"
-    throat "^5.0.0"
-    ws "^7.5.10"
-    yargs "^17.6.2"
-
-metro@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/metro/-/metro-0.87.3.tgz#4c6d6f803d10b3d98b029cd2375d962e608d714d"
-  integrity sha512-Wt0Nkme7dVf2+Iaw9Od/MchWfElFyAKCMGX2xauhctc81aIOtYkZqzSN8xtOEMTDZD2EK/h/suJbBm1Bduo3Ow==
-  dependencies:
-    "@babel/code-frame" "^7.29.0"
-    "@babel/core" "^7.25.2"
-    "@babel/generator" "^7.29.1"
-    "@babel/parser" "^7.29.9"
-    "@babel/template" "^7.28.6"
-    "@babel/traverse" "^7.29.10"
-    "@babel/types" "^7.29.8"
-    accepts "^2.0.0"
-    connect "^3.6.5"
-    debug "^4.4.0"
-    error-stack-parser "^2.0.6"
-    flow-enums-runtime "^0.0.6"
-    flow-parser "0.336.0"
-    invariant "^2.2.4"
-    jest-worker "^29.7.0"
-    jsc-safe-url "^0.2.2"
-    lodash.throttle "^4.1.1"
-    metro-babel-transformer "0.87.3"
-    metro-cache "0.87.3"
-    metro-cache-key "0.87.3"
-    metro-config "0.87.3"
-    metro-core "0.87.3"
-    metro-file-map "0.87.3"
-    metro-resolver "0.87.3"
-    metro-runtime "0.87.3"
-    metro-source-map "0.87.3"
-    metro-symbolicate "0.87.3"
-    metro-transform-plugins "0.87.3"
-    metro-transform-worker "0.87.3"
     mime-types "^3.0.1"
     nullthrows "^1.1.1"
     serialize-error "^2.1.0"
@@ -5420,13 +5120,6 @@ ob1@0.84.6:
   version "0.84.6"
   resolved "https://registry.yarnpkg.com/ob1/-/ob1-0.84.6.tgz#09ea315407aaaa7a7b13aa9ee243cf5153c0d38c"
   integrity sha512-+s+6zjd0X68hfAcn92NsEPXnSYOF3O7exw/Fj4UfRTB+UL+Tdjdkzu5/4WquXlzqgvNm8FWuuW6/0Yd8S2rYxw==
-  dependencies:
-    flow-enums-runtime "^0.0.6"
-
-ob1@0.87.3:
-  version "0.87.3"
-  resolved "https://registry.yarnpkg.com/ob1/-/ob1-0.87.3.tgz#4e5a000342afd3398a362621e1c0dff5a5edbe1d"
-  integrity sha512-g3UMN6od3PKhcpNFKZ1tj4pVFMHcipEGLiUdyGbm5yAQAwSvZA5VQBpvoyC2y8s1oFZ5oTknFxxEFaYPRi2M+Q==
   dependencies:
     flow-enums-runtime "^0.0.6"
 

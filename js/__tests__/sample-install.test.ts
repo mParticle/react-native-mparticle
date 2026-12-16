@@ -2,6 +2,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import sampleManifest from '../../sample/package.json';
 
 const script = path.join(__dirname, '..', '..', 'scripts', 'sample-install.sh');
 
@@ -54,6 +55,17 @@ function runInstall(resolved: string) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+it.each([
+  '@react-native/babel-preset',
+  '@react-native/eslint-config',
+  '@react-native/metro-config',
+  '@react-native/typescript-config',
+] as const)('pins %s to the sample React Native version', dependency => {
+  expect(sampleManifest.devDependencies[dependency]).toBe(
+    sampleManifest.dependencies['react-native']
+  );
+});
 
 it('accepts a lockfile whose only change is the regenerated library entry', () => {
   const result = runInstall(
