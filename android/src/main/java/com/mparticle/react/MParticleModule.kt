@@ -837,13 +837,15 @@ class MParticleModule(
                 ReadableType.Boolean -> map[key] = readableMap.getBoolean(key).toString()
                 ReadableType.Number -> {
                     try {
-                        map[key] = readableMap.getInt(key).toString()
-                    } catch (e: Exception) {
-                        try {
-                            map[key] = readableMap.getDouble(key).toString()
-                        } catch (ex: Exception) {
-                            Logger.warning("Unable to parse value for \"$key\"")
-                        }
+                        val number = readableMap.getDouble(key)
+                        map[key] =
+                            if (number.isFinite() && number % 1.0 == 0.0 && kotlin.math.abs(number) < 9.007199254740992e15) {
+                                number.toLong().toString()
+                            } else {
+                                number.toString()
+                            }
+                    } catch (ex: Exception) {
+                        Logger.warning("Unable to parse value for \"$key\"")
                     }
                 }
 

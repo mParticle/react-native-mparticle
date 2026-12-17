@@ -12,7 +12,30 @@ permissions:
 jobs:
   trunk-upgrade:
     name: Run trunk upgrade
+    runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
       pull-requests: write
-    uses: ROKT/rokt-workflows/.github/workflows/trunk-upgrade.yml@da0c5fd5d38e9cf113a24ec9aaea079cc7d0bc40
+    steps:
+      - name: Generate GitHub App token
+        id: generate-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.SDK_RELEASE_GITHUB_CLIENT_ID }}
+          private-key: ${{ secrets.SDK_RELEASE_GITHUB_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          token: ${{ steps.generate-token.outputs.token }}
+
+      - name: Trunk Upgrade
+        id: trunk-upgrade
+        uses: trunk-io/trunk-action/upgrade@04ba50e7658c81db7356da96657e6e77f220bfa3 # v1.3.1
+        with:
+          base: ${{ github.ref_name }}
+          github-token: ${{ steps.generate-token.outputs.token }}

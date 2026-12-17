@@ -120,6 +120,11 @@ internal object RoktPlaceholderRegistry {
         }
     }
 
+    /** Drops any pending wait for [key], running its onDiscard instead of onReady. */
+    fun cancelWait(key: String) {
+        waits.remove(key)?.let { discard(it) }
+    }
+
     /** Drops every pending wait, running its onDiscard instead of onReady. */
     fun cancelWaits() {
         val cancelled = waits.values.toList()

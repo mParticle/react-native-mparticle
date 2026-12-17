@@ -51,6 +51,20 @@ public class MParticleModuleTest {
     }
 
     @Test
+    public void logEventPreservesDecimalNumbersAndFormatsWholeNumbersAsIntegers() {
+        Map<String, Object> attributes = new HashMap<>();
+        attributes.put("price", 9.99);
+        attributes.put("quantity", 42.0);
+
+        module.logEvent("Purchase", MParticle.EventType.Other.getValue(), new MockMap(attributes));
+
+        ArgumentCaptor<BaseEvent> eventCaptor = ArgumentCaptor.forClass(BaseEvent.class);
+        Mockito.verify(mParticle).logEvent(eventCaptor.capture());
+        assertEquals("9.99", eventCaptor.getValue().getCustomAttributes().get("price"));
+        assertEquals("42", eventCaptor.getValue().getCustomAttributes().get("quantity"));
+    }
+
+    @Test
     public void logCommerceEventLogsAddToCartWithoutTransactionAttributes() {
         ReadableArray products = products(
                 product("Shirt", "shirt-1", 25.0),

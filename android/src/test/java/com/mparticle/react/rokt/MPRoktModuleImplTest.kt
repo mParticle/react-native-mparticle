@@ -112,4 +112,43 @@ class MPRoktModuleImplTest {
             RoktPlaceholderRegistry.unregister(mounted)
         }
     }
+
+    @Test
+    fun `whenPlaceholdersMounted fast path cancels earlier pending wait for same identifier`() {
+        val posted = mutableListOf<Runnable>()
+        val delayed = mutableListOf<Runnable>()
+        val original = RoktPlaceholderRegistry.scheduler
+        RoktPlaceholderRegistry.scheduler =
+            object : RoktPlaceholderRegistry.Scheduler {
+                override fun post(runnable: Runnable) {
+                    posted.add(runnable)
+                }
+
+                override fun postDelayed(
+                    runnable: Runnable,
+                    delayMillis: Long,
+                ) {
+                    delayed.add(runnable)
+                }
+
+                override fun cancel(runnable: Runnable) {
+                    delayed.remove(runnable)
+                }
+            }
+        try {
+            var oldRuns = 0
+            var newRuns = 0
+            impl.whenPlaceholdersMounted("placement", JavaOnlyArray.of("Unmounted")) { oldRuns++ }
+            assertEquals(1, delayed.size)
+
+            impl.whenPlaceholdersMounted("placement", null) { newRuns++ }
+            assertEquals(0, delayed.size)
+            assertEquals(1, posted.size)
+            assertEquals(1, newRuns)
+            assertEquals(0, oldRuns)
+        } finally {
+            RoktPlaceholderRegistry.cancelWaits()
+            RoktPlaceholderRegistry.scheduler = original
+        }
+    }
 }

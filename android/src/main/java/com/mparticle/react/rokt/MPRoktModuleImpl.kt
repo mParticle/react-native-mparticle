@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 import java.math.BigDecimal
+import java.util.UUID
 
 class MPRoktModuleImpl(
     private val reactContext: ReactApplicationContext,
@@ -77,6 +78,10 @@ class MPRoktModuleImpl(
         }
     }
 
+    private val waitKeyPrefix = UUID.randomUUID().toString()
+
+    private fun waitKey(identifier: String): String = "$waitKeyPrefix:$identifier"
+
     /**
      * Runs [select] on the UI thread once every named placeholder has mounted, or after
      * [PLACEHOLDER_MOUNT_TIMEOUT_MS]. A placeholder may not be mounted yet when selectPlacements
@@ -88,14 +93,16 @@ class MPRoktModuleImpl(
         placeholders: ReadableArray?,
         select: () -> Unit,
     ) {
+        val key = waitKey(identifier)
         val pending = unmountedPlaceholderNames(placeholders)
         if (pending.isEmpty()) {
+            RoktPlaceholderRegistry.cancelWait(key)
             select()
             return
         }
         Logger.debug("Waiting up to ${PLACEHOLDER_MOUNT_TIMEOUT_MS}ms for placeholder(s) to mount: $pending")
         RoktPlaceholderRegistry.awaitNames(
-            identifier,
+            key,
             pending,
             PLACEHOLDER_MOUNT_TIMEOUT_MS,
             onDiscard = { sendPlacementFailure(identifier) },
