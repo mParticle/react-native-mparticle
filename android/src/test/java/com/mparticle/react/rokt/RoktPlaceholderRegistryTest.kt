@@ -186,4 +186,25 @@ class RoktPlaceholderRegistryTest {
         assertEquals(0, runs)
         assertEquals(1, discarded)
     }
+
+    @Test
+    fun `dropped waits with a prefix never run or discard, and other waits stay`() {
+        var oldRuns = 0
+        var oldDiscarded = 0
+        var otherRuns = 0
+        RoktPlaceholderRegistry.awaitNames("old:page", listOf("Location1"), 2000, onDiscard = { oldDiscarded++ }) {
+            oldRuns++
+        }
+        RoktPlaceholderRegistry.awaitNames("new:page", listOf("Location1"), 2000, onDiscard = {}) { otherRuns++ }
+
+        RoktPlaceholderRegistry.dropWaits("old:")
+        assertEquals(1, scheduler.delayed.size)
+        RoktPlaceholderRegistry.register(view(), "Location1")
+        scheduler.runPosted()
+        scheduler.fireTimeouts()
+
+        assertEquals(0, oldRuns)
+        assertEquals(0, oldDiscarded)
+        assertEquals(1, otherRuns)
+    }
 }

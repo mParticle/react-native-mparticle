@@ -132,6 +132,17 @@ internal object RoktPlaceholderRegistry {
         cancelled.forEach { discard(it) }
     }
 
+    fun dropWaits(prefix: String) {
+        val iterator = waits.entries.iterator()
+        while (iterator.hasNext()) {
+            val (key, wait) = iterator.next()
+            if (key.startsWith(prefix)) {
+                scheduler.cancel(wait.timeout)
+                iterator.remove()
+            }
+        }
+    }
+
     private fun discard(wait: Wait) {
         scheduler.cancel(wait.timeout)
         scheduler.post { wait.onDiscard() }

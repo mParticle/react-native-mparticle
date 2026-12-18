@@ -82,6 +82,10 @@ class MPRoktModuleImpl(
 
     private fun waitKey(identifier: String): String = "$waitKeyPrefix:$identifier"
 
+    fun invalidate() {
+        UiThreadUtil.runOnUiThread { RoktPlaceholderRegistry.dropWaits("$waitKeyPrefix:") }
+    }
+
     /**
      * Runs [select] on the UI thread once every named placeholder has mounted, or after
      * [PLACEHOLDER_MOUNT_TIMEOUT_MS]. A placeholder may not be mounted yet when selectPlacements
@@ -376,7 +380,8 @@ class MPRoktModuleImpl(
                 return value.toString()
             }
             val longValue = value.toLong()
-            if (value == longValue.toDouble()) {
+            val inLongRange = value >= Long.MIN_VALUE.toDouble() && value < Long.MAX_VALUE.toDouble()
+            if (inLongRange && value == longValue.toDouble()) {
                 return longValue.toString()
             }
             return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()

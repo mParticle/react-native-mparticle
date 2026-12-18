@@ -28,6 +28,7 @@ import com.mparticle.identity.IdentityApiRequest
 import com.mparticle.identity.IdentityHttpResponse
 import com.mparticle.identity.MParticleUser
 import com.mparticle.internal.Logger
+import com.mparticle.react.rokt.MPRoktModuleImpl
 
 class MParticleModule(
     private val reactContext: ReactApplicationContext,
@@ -837,13 +838,7 @@ class MParticleModule(
                 ReadableType.Boolean -> map[key] = readableMap.getBoolean(key).toString()
                 ReadableType.Number -> {
                     try {
-                        val number = readableMap.getDouble(key)
-                        map[key] =
-                            if (number.isFinite() && number % 1.0 == 0.0 && kotlin.math.abs(number) < 9.007199254740992e15) {
-                                number.toLong().toString()
-                            } else {
-                                number.toString()
-                            }
+                        map[key] = MPRoktModuleImpl.formatNumberAttribute(readableMap.getDouble(key))
                     } catch (ex: Exception) {
                         Logger.warning("Unable to parse value for \"$key\"")
                     }

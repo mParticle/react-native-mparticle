@@ -18,6 +18,11 @@ class MPRoktModule(
 
     override fun getName(): String = impl.getName()
 
+    override fun invalidate() {
+        impl.invalidate()
+        super.invalidate()
+    }
+
     @ReactMethod
     override fun selectPlacements(
         identifier: String,

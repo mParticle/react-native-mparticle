@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito
 import org.mockito.Mockito.mock
 import org.mockito.junit.MockitoJUnitRunner
+import java.math.BigDecimal
 
 @RunWith(MockitoJUnitRunner::class)
 class MPRoktModuleImplTest {
@@ -61,6 +62,14 @@ class MPRoktModuleImplTest {
     @Test
     fun formatNumberAttribute_avoidsScientificNotation() {
         assertEquals("10000000000", MPRoktModuleImpl.formatNumberAttribute(1.0e10))
+        assertEquals("12345678.5", MPRoktModuleImpl.formatNumberAttribute(12345678.5))
+        assertEquals("0.0001", MPRoktModuleImpl.formatNumberAttribute(0.0001))
+        val belowTwoTo63 = Long.MAX_VALUE - 1023
+        assertEquals(belowTwoTo63.toString(), MPRoktModuleImpl.formatNumberAttribute(belowTwoTo63.toDouble()))
+        assertEquals(Long.MIN_VALUE.toString(), MPRoktModuleImpl.formatNumberAttribute(Long.MIN_VALUE.toDouble()))
+        val twoTo63 = Long.MAX_VALUE.toDouble()
+        val twoTo63Decimal = BigDecimal.valueOf(twoTo63)
+        assertEquals(twoTo63Decimal.toPlainString(), MPRoktModuleImpl.formatNumberAttribute(twoTo63))
     }
 
     @Test
