@@ -23,6 +23,7 @@
 		B7C10E9B2E50AA110000000C /* RNMPRoktConfigFactoryTests.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C10E9A2E50AA110000000B /* RNMPRoktConfigFactoryTests.m */; };
 		B7C10E9D2E50AA110000000E /* RNMPRoktSwiftTests.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C10E9C2E50AA110000000D /* RNMPRoktSwiftTests.m */; };
 		B7C10E9F2E50AA1100000010 /* RNMParticleUserIdentitiesTests.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C10E9E2E50AA110000000F /* RNMParticleUserIdentitiesTests.m */; };
+		B7C10EA12E50AA1100000012 /* RNMParticleMainThreadTests.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C10EA02E50AA1100000011 /* RNMParticleMainThreadTests.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +61,7 @@
 		B7C10E9A2E50AA110000000B /* RNMPRoktConfigFactoryTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNMPRoktConfigFactoryTests.m; sourceTree = "<group>"; };
 		B7C10E9C2E50AA110000000D /* RNMPRoktSwiftTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNMPRoktSwiftTests.m; sourceTree = "<group>"; };
 		B7C10E9E2E50AA110000000F /* RNMParticleUserIdentitiesTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNMParticleUserIdentitiesTests.m; sourceTree = "<group>"; };
+		B7C10EA02E50AA1100000011 /* RNMParticleMainThreadTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNMParticleMainThreadTests.m; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -95,6 +97,7 @@
 				B7C10E9A2E50AA110000000B /* RNMPRoktConfigFactoryTests.m */,
 				B7C10E9C2E50AA110000000D /* RNMPRoktSwiftTests.m */,
 				B7C10E9E2E50AA110000000F /* RNMParticleUserIdentitiesTests.m */,
+				B7C10EA02E50AA1100000011 /* RNMParticleMainThreadTests.m */,
 				00E356F01AD99517003FC87E /* Supporting Files */,
 			);
 			path = MParticleSampleTests;
@@ -419,6 +422,7 @@
 				B7C10E9B2E50AA110000000C /* RNMPRoktConfigFactoryTests.m in Sources */,
 				B7C10E9D2E50AA110000000E /* RNMPRoktSwiftTests.m in Sources */,
 				B7C10E9F2E50AA1100000010 /* RNMParticleUserIdentitiesTests.m in Sources */,
+				B7C10EA12E50AA1100000012 /* RNMParticleMainThreadTests.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

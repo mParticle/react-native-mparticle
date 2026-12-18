@@ -245,6 +245,7 @@ jobs:
           -only-testing:MParticleSampleTests/RoktNativeLayoutComponentViewPropsTests \
           -only-testing:MParticleSampleTests/RNMParticleDuplicateSDKTests \
           -only-testing:MParticleSampleTests/RNMParticleUserIdentitiesTests \
+          -only-testing:MParticleSampleTests/RNMParticleMainThreadTests \
           -only-testing:MParticleSampleTests/RNMPRoktEventMapperTests \
           -only-testing:MParticleSampleTests/RNMPRoktConfigFactoryTests \
           -only-testing:MParticleSampleTests/RNMPRoktPlaceholderTests \

@@ -2,6 +2,7 @@
 #import <React/RCTConvert.h>
 #import "RNMPSDKImports.h"
 #import <React/RCTLog.h>
+#import <React/RCTUtils.h>
 #if DEBUG
 #import <objc/runtime.h>
 #endif
@@ -99,7 +100,13 @@ static NSDictionary *RNMParticleEventAttributes(id attributes)
 
     NSMutableDictionary *normalizedAttributes = [NSMutableDictionary dictionary];
     [(NSDictionary *)attributes enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
-        normalizedAttributes[key] = (value == [NSNull null]) ? @"" : value;
+        if (value == [NSNull null]) {
+            normalizedAttributes[key] = @"";
+        } else if ([value isKindOfClass:[NSString class]]) {
+            normalizedAttributes[key] = [value copy];
+        } else {
+            normalizedAttributes[key] = value;
+        }
     }];
     return normalizedAttributes;
 }
@@ -137,6 +144,18 @@ RCT_EXTERN void RCTRegisterModule(Class);
 
 + (void)load {
     RCTRegisterModule(self);
+}
+
+- (dispatch_queue_t)methodQueue
+{
+    // Share the main queue with RNMPRokt so logScreenEvent runs on the main thread
+    // (required for iOS screen_view_id minting) and stays ordered ahead of selectPlacements.
+    return dispatch_get_main_queue();
+}
+
+- (void)setMethodQueue:(dispatch_queue_t)methodQueue
+{
+    // No-op setter to satisfy TurboModule requirements; methods always use the main queue.
 }
 
 #if DEBUG
@@ -223,9 +242,15 @@ RCT_EXPORT_METHOD(logEvent:(NSString *)eventName eventType:(double)eventType att
 
 RCT_EXPORT_METHOD(logScreenEvent:(NSString *)screenName attributes:(NSDictionary *)attributes shouldUploadEvent:(BOOL)shouldUploadEvent)
 {
-    [[MParticle sharedInstance] logScreen:screenName
-                               eventInfo:RNMParticleEventAttributes(attributes)
-                       shouldUploadEvent:shouldUploadEvent];
+    NSString *screenNameCopy = [screenName copy];
+    NSDictionary *eventInfo = [RNMParticleEventAttributes(attributes) copy];
+    // methodQueue is the main queue, so JS calls run inline in FIFO order with RNMPRokt;
+    // RCTExecuteOnMainQueue hops asynchronously via dispatch_async if called off-main directly.
+    RCTExecuteOnMainQueue(^{
+        [[MParticle sharedInstance] logScreen:screenNameCopy
+                                    eventInfo:eventInfo
+                            shouldUploadEvent:shouldUploadEvent];
+    });
 }
 
 RCT_EXPORT_METHOD(setATTStatus:(double)status withATTStatusTimestampMillis:(nonnull NSNumber *)timestamp)
