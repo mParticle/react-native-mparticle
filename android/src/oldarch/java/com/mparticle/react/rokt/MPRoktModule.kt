@@ -31,6 +31,40 @@ class MPRoktModule(
         roktConfig: ReadableMap?,
         fontFilesMap: ReadableMap?,
     ) {
+        selectPlacementsInternal(
+            identifier = identifier,
+            attributes = attributes,
+            placeholders = placeholders,
+            roktConfig = roktConfig,
+            routeKey = null,
+        )
+    }
+
+    @ReactMethod
+    override fun selectPlacementsForWrapperRoute(
+        identifier: String,
+        attributes: ReadableMap?,
+        placeholders: ReadableArray?,
+        roktConfig: ReadableMap?,
+        fontFilesMap: ReadableMap?,
+        routeKey: String?,
+    ) {
+        selectPlacementsInternal(
+            identifier = identifier,
+            attributes = attributes,
+            placeholders = placeholders,
+            roktConfig = roktConfig,
+            routeKey = routeKey,
+        )
+    }
+
+    private fun selectPlacementsInternal(
+        identifier: String,
+        attributes: ReadableMap?,
+        placeholders: ReadableArray?,
+        roktConfig: ReadableMap?,
+        routeKey: String?,
+    ) {
         if (identifier.isBlank()) {
             Logger.warning("selectPlacements failed. identifier cannot be empty")
             return
@@ -44,12 +78,12 @@ class MPRoktModule(
         val config = roktConfig?.let { impl.buildRoktConfig(it) }
         uiManager?.addUIBlock {
             impl.whenPlaceholdersMounted(identifier, placeholders) {
-                MParticle.getInstance()?.rokt?.selectPlacements(
+                impl.dispatchSelectPlacements(
                     identifier = identifier,
                     attributes = impl.readableMapToMapOfStrings(attributes),
                     embeddedViews = impl.resolvePlaceholders(placeholders),
-                    fontTypefaces = null, // TODO
                     config = config,
+                    routeKey = routeKey,
                 )
             }
         }

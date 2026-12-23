@@ -75,7 +75,8 @@ Pod::Spec.new do |s|
 
   unless use_spm
     # CocoaPods trunk is read-only: 9.7.6 is the newest mParticle SDK published there. Later versions ship
-    # only as Swift packages, which Swift Package Manager mode requires at 9.9.0 or newer (MIN_CORE_VERSION).
+    # only as Swift packages; Swift Package Manager mode defaults to 9.11.0 (MIN_CORE_VERSION), which is also
+    # the minimum for automatic wrapper route reporting (older explicit pins still link with a warning).
     s.dependency 'mParticle-Apple-SDK-ObjC', '>= 9.7.6', '< 10.0'
     s.dependency 'RoktContracts', '~> 2.1'
   end

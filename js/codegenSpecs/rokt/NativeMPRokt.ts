@@ -24,6 +24,15 @@ export interface Spec extends TurboModule {
     fontFilesMap?: { [key: string]: string }
   ): void;
 
+  selectPlacementsForWrapperRoute(
+    identifier: string,
+    attributes?: { [key: string]: RoktAttributeValue },
+    placeholders?: Array<string>,
+    roktConfig?: RoktConfigType,
+    fontFilesMap?: { [key: string]: string },
+    routeKey?: string
+  ): void;
+
   purchaseFinalized(
     placementId: string,
     catalogItemId: string,

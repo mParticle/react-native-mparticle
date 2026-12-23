@@ -23,6 +23,15 @@ abstract class NativeMPRoktSpec(
         fontFilesMap: ReadableMap?,
     )
 
+    abstract fun selectPlacementsForWrapperRoute(
+        identifier: String,
+        attributes: ReadableMap?,
+        placeholders: ReadableArray?,
+        roktConfig: ReadableMap?,
+        fontFilesMap: ReadableMap?,
+        routeKey: String?,
+    )
+
     abstract fun selectShoppableAds(
         identifier: String,
         attributes: ReadableMap?,

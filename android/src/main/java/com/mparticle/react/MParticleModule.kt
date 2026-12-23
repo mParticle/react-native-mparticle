@@ -1,5 +1,6 @@
 package com.mparticle.react
 
+import android.annotation.SuppressLint
 import android.location.Location
 import android.util.Log
 import com.facebook.react.bridge.Arguments
@@ -9,6 +10,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
+import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.bridge.WritableNativeArray
 import com.facebook.react.bridge.WritableNativeMap
@@ -106,6 +108,29 @@ class MParticleModule(
     ) {
         val convertedAttributes = convertStringMap(attributes)
         MParticle.getInstance()?.logScreen(screenName, convertedAttributes, shouldUploadEvent)
+    }
+
+    @SuppressLint("RestrictedApi")
+    @ReactMethod
+    override fun reportWrapperRoute(
+        screenName: String?,
+        routeKey: String?,
+        attributes: ReadableMap?,
+    ) {
+        if (screenName.isNullOrBlank()) {
+            return
+        }
+        val convertedAttributes = convertStringMap(attributes)
+        val normalizedRouteKey = routeKey?.takeIf { it.isNotBlank() }
+        UiThreadUtil.runOnUiThread {
+            val hostActivity = reactContext.currentActivity ?: return@runOnUiThread
+            MParticle.getInstance()?.Internal()?.reportWrapperRoute(
+                screenName,
+                normalizedRouteKey,
+                convertedAttributes,
+                hostActivity,
+            )
+        }
     }
 
     override fun setATTStatus(status: Double) {

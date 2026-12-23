@@ -136,6 +136,11 @@ export interface Spec extends TurboModule {
     attributes: CustomAttributes | null,
     shouldUploadEvent: boolean
   ): void;
+  reportWrapperRoute(
+    screenName: string | null,
+    routeKey: string | null,
+    attributes: CustomAttributes | null
+  ): void;
   setATTStatus(status: number): void;
   setATTStatusWithCustomTimestamp(status: number, timestamp: number): void;
   setOptOut(optOut: boolean): void;

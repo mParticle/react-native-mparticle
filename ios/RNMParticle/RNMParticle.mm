@@ -240,6 +240,234 @@ RCT_EXPORT_METHOD(logEvent:(NSString *)eventName eventType:(double)eventType att
                               eventInfo:RNMParticleEventAttributes(attributes)];
 }
 
+static BOOL RNMPIsReactRootView(UIView * _Nullable view)
+{
+    if (view == nil) {
+        return NO;
+    }
+    static Class rootViewClass = Nil;
+    static Class surfaceHostingViewClass = Nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        rootViewClass = NSClassFromString(@"RCTRootView");
+        surfaceHostingViewClass = NSClassFromString(@"RCTSurfaceHostingView");
+    });
+    return (rootViewClass != Nil && [view isKindOfClass:rootViewClass]) ||
+           (surfaceHostingViewClass != Nil && [view isKindOfClass:surfaceHostingViewClass]);
+}
+
+static BOOL RNMPIsReactOwnedController(UIViewController * _Nullable vc)
+{
+    if (vc == nil) {
+        return NO;
+    }
+    static Class modalHostClass = Nil;
+    static Class fabricModalHostClass = Nil;
+    static Class screenClass = Nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        modalHostClass = NSClassFromString(@"RCTModalHostViewController");
+        fabricModalHostClass = NSClassFromString(@"RCTFabricModalHostViewController");
+        screenClass = NSClassFromString(@"RNSScreen");
+    });
+    if ((screenClass != Nil && [vc isKindOfClass:screenClass]) ||
+        (modalHostClass != Nil && [vc isKindOfClass:modalHostClass]) ||
+        (fabricModalHostClass != Nil && [vc isKindOfClass:fabricModalHostClass]) ||
+        [NSStringFromClass([vc class]) hasPrefix:@"RNSScreen"]) {
+        return YES;
+    }
+    return vc.isViewLoaded && RNMPIsReactRootView(vc.viewIfLoaded);
+}
+
+static BOOL RNMPIsControllerVisibleInWindow(UIViewController * _Nullable vc, UIWindow * _Nullable window)
+{
+    if (vc == nil || !vc.isViewLoaded || vc.isBeingDismissed) {
+        return NO;
+    }
+    UIView *view = vc.viewIfLoaded;
+    if (view == nil || window == nil || view.window != window) {
+        return NO;
+    }
+    for (UIView *cur = view; cur != nil; cur = cur.superview) {
+        if (cur.isHidden || cur.alpha <= 0.01) {
+            return NO;
+        }
+        if (cur == window) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static UIViewController * _Nullable RNMPReactOwnedHostForController(UIViewController * _Nullable vc,
+                                                                    UIWindow * _Nullable window,
+                                                                    NSInteger depth)
+{
+    if (vc == nil || depth >= 32 || vc.isBeingDismissed) {
+        return nil;
+    }
+    if (RNMPIsReactOwnedController(vc)) {
+        return vc;
+    }
+    if ([vc isKindOfClass:[UINavigationController class]]) {
+        UINavigationController *nav = (UINavigationController *)vc;
+        UIViewController *top = nav.topViewController;
+        UIViewController *found = RNMPReactOwnedHostForController(top, window, depth + 1);
+        if (found != nil) {
+            return found;
+        }
+        UIViewController *first = nav.viewControllers.firstObject;
+        if (first != nil && first != top) {
+            return RNMPReactOwnedHostForController(first, window, depth + 1);
+        }
+        return nil;
+    }
+    if ([vc isKindOfClass:[UITabBarController class]]) {
+        return RNMPReactOwnedHostForController(((UITabBarController *)vc).selectedViewController, window, depth + 1);
+    }
+    for (UIViewController *child in [vc.childViewControllers reverseObjectEnumerator]) {
+        if (!RNMPIsControllerVisibleInWindow(child, window)) {
+            continue;
+        }
+        UIViewController *found = RNMPReactOwnedHostForController(child, window, depth + 1);
+        if (found != nil) {
+            return found;
+        }
+    }
+    return nil;
+}
+
+static UIViewController * _Nullable RNMPPresentedViewControllerInHierarchy(UIViewController * _Nullable vc,
+                                                                           UIWindow * _Nullable window,
+                                                                           NSInteger depth)
+{
+    if (vc == nil || depth >= 32 || vc.isBeingDismissed) {
+        return nil;
+    }
+    if (vc.presentedViewController != nil) {
+        return vc.presentedViewController;
+    }
+    if ([vc isKindOfClass:[UINavigationController class]]) {
+        return RNMPPresentedViewControllerInHierarchy(((UINavigationController *)vc).topViewController, window, depth + 1);
+    }
+    if ([vc isKindOfClass:[UITabBarController class]]) {
+        return RNMPPresentedViewControllerInHierarchy(((UITabBarController *)vc).selectedViewController, window, depth + 1);
+    }
+    for (UIViewController *child in [vc.childViewControllers reverseObjectEnumerator]) {
+        if (!RNMPIsControllerVisibleInWindow(child, window)) {
+            continue;
+        }
+        UIViewController *presented = RNMPPresentedViewControllerInHierarchy(child, window, depth + 1);
+        if (presented != nil) {
+            return presented;
+        }
+    }
+    return nil;
+}
+
+static UIViewController * _Nullable RNMPWrapperRouteHostControllerInWindow(UIWindow * _Nullable window)
+{
+    if (window == nil || window.windowLevel != UIWindowLevelNormal) {
+        return nil;
+    }
+    UIViewController *current = window.rootViewController;
+    UIViewController *host = nil;
+    for (NSInteger depth = 0; current != nil && depth < 32 && !current.isBeingDismissed; depth++) {
+        UIViewController *candidate = RNMPReactOwnedHostForController(current, window, 0);
+        if (candidate != nil) {
+            host = candidate;
+        } else if (host != nil) {
+            break;
+        }
+        current = RNMPPresentedViewControllerInHierarchy(current, window, 0);
+    }
+    return host;
+}
+
+// Search RCTKeyWindow() first, then fall back to normal-level visible application scene windows
+// (preferring keyWindow's own scene, then active, inactive, and background scenes) and
+// delegate.window when RCTKeyWindow() is nil, non-normal, or holds no React host (for example
+// alert/overlay/in-app-message windows or background transitions). Each window stops at the first
+// non-React presentation above a React host so native sheets inside the React window are ignored.
+static UIViewController * _Nullable RNMPWrapperRouteHostController(void)
+{
+    UIWindow *keyWindow = RCTKeyWindow();
+    if (keyWindow != nil && keyWindow.windowLevel == UIWindowLevelNormal) {
+        UIViewController *found = RNMPWrapperRouteHostControllerInWindow(keyWindow);
+        if (found != nil) {
+            return found;
+        }
+    }
+    UIApplication *application = RCTSharedApplication();
+    if (application == nil) {
+        return nil;
+    }
+    NSMutableArray<UIWindow *> *windows = [NSMutableArray array];
+    if (@available(iOS 13.0, tvOS 13.0, *)) {
+        UIWindowScene *keyScene = keyWindow != nil ? keyWindow.windowScene : nil;
+        if (keyScene != nil &&
+            [keyScene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
+            for (UIWindow *window in keyScene.windows) {
+                if (window != keyWindow &&
+                    window.windowLevel == UIWindowLevelNormal &&
+                    !window.hidden &&
+                    window.alpha > 0.01 &&
+                    ![windows containsObject:window]) {
+                    [windows addObject:window];
+                }
+            }
+        }
+        UISceneActivationState states[] = {
+            UISceneActivationStateForegroundActive,
+            UISceneActivationStateForegroundInactive,
+            UISceneActivationStateBackground,
+        };
+        const NSUInteger stateCount = sizeof(states) / sizeof(states[0]);
+        for (NSUInteger i = 0; i < stateCount; i++) {
+            NSUInteger stateStart = windows.count;
+            for (UIScene *scene in application.connectedScenes) {
+                if (![scene isKindOfClass:[UIWindowScene class]] ||
+                    ![scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication] ||
+                    scene.activationState != states[i]) {
+                    continue;
+                }
+                for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+                    if (window != keyWindow &&
+                        window.windowLevel == UIWindowLevelNormal &&
+                        !window.hidden &&
+                        window.alpha > 0.01 &&
+                        ![windows containsObject:window]) {
+                        if (window.isKeyWindow) {
+                            [windows insertObject:window atIndex:stateStart];
+                        } else {
+                            [windows addObject:window];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    id<UIApplicationDelegate> delegate = application.delegate;
+    if ([delegate respondsToSelector:@selector(window)]) {
+        UIWindow *delegateWindow = delegate.window;
+        if (delegateWindow != nil &&
+            delegateWindow != keyWindow &&
+            delegateWindow.windowLevel == UIWindowLevelNormal &&
+            !delegateWindow.hidden &&
+            delegateWindow.alpha > 0.01 &&
+            ![windows containsObject:delegateWindow]) {
+            [windows addObject:delegateWindow];
+        }
+    }
+    for (UIWindow *window in windows) {
+        UIViewController *found = RNMPWrapperRouteHostControllerInWindow(window);
+        if (found != nil) {
+            return found;
+        }
+    }
+    return nil;
+}
+
 RCT_EXPORT_METHOD(logScreenEvent:(NSString *)screenName attributes:(NSDictionary *)attributes shouldUploadEvent:(BOOL)shouldUploadEvent)
 {
     NSString *screenNameCopy = [screenName copy];
@@ -250,6 +478,43 @@ RCT_EXPORT_METHOD(logScreenEvent:(NSString *)screenName attributes:(NSDictionary
         [[MParticle sharedInstance] logScreen:screenNameCopy
                                     eventInfo:eventInfo
                             shouldUploadEvent:shouldUploadEvent];
+    });
+}
+
+RCT_EXPORT_METHOD(reportWrapperRoute:(NSString *)screenName routeKey:(NSString *)routeKey attributes:(NSDictionary *)attributes)
+{
+    NSString *screenNameCopy = [screenName isKindOfClass:[NSString class]] ? [screenName copy] : nil;
+    NSString *trimmedScreenName = [screenNameCopy stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSString *trimmedRouteKey = [routeKey isKindOfClass:[NSString class]]
+        ? [routeKey stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+        : nil;
+    NSString *routeKeyCopy = trimmedRouteKey.length > 0 ? [routeKey copy] : nil;
+    NSDictionary *eventInfo = [RNMParticleEventAttributes(attributes) copy];
+    // methodQueue is the main queue, so JS calls run inline in FIFO order with RNMPRokt;
+    // RCTExecuteOnMainQueue hops asynchronously via dispatch_async if called off-main directly.
+    RCTExecuteOnMainQueue(^{
+        if (trimmedScreenName.length == 0) {
+            return;
+        }
+        MParticle *instance = [MParticle sharedInstance];
+        if (instance == nil) {
+            return;
+        }
+        SEL selector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+        if (![instance respondsToSelector:selector]) {
+            static dispatch_once_t onceToken;
+            dispatch_once(&onceToken, ^{
+                RCTLogInfo(@"[mParticle] Automatic wrapper route reporting requires mParticle Apple SDK 9.11.0 or newer (available via Swift Package Manager); skipping on older CocoaPods SDK.");
+            });
+            return;
+        }
+        UIViewController *hostController = RNMPWrapperRouteHostController();
+        if (hostController == nil) {
+            return;
+        }
+        typedef void (*RNMPReportWrapperRouteIMP)(id, SEL, NSString *, NSString *, NSDictionary *, UIViewController *);
+        RNMPReportWrapperRouteIMP imp = (RNMPReportWrapperRouteIMP)[instance methodForSelector:selector];
+        imp(instance, selector, screenNameCopy, routeKeyCopy, eventInfo, hostController);
     });
 }
 

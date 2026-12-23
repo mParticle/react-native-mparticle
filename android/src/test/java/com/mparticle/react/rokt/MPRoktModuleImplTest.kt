@@ -4,6 +4,7 @@ import com.facebook.react.bridge.JavaOnlyArray
 import com.facebook.react.bridge.ReactApplicationContext
 import com.mparticle.MParticle
 import com.mparticle.WrapperSdk
+import com.mparticle.kits.Rokt
 import com.mparticle.react.BuildConfig
 import com.mparticle.react.testutils.MockMap
 import org.junit.Assert.assertEquals
@@ -159,5 +160,105 @@ class MPRoktModuleImplTest {
             RoktPlaceholderRegistry.cancelWaits()
             RoktPlaceholderRegistry.scheduler = original
         }
+    }
+
+    @Test
+    fun `dispatchSelectPlacements uses selectPlacementsForWrapperRoute when routeKey is non-blank`() {
+        val rokt = Mockito.mock(Rokt::class.java)
+        val attributes = mapOf("country" to "US")
+
+        impl.dispatchSelectPlacements(
+            identifier = "CheckoutPlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            config = null,
+            routeKey = "Checkout-42",
+            rokt = rokt,
+        )
+
+        Mockito.verify(rokt).selectPlacementsForWrapperRoute(
+            identifier = "CheckoutPlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            fontTypefaces = null,
+            config = null,
+            routeKey = "Checkout-42",
+        )
+        Mockito.verifyNoMoreInteractions(rokt)
+    }
+
+    @Test
+    fun `dispatchSelectPlacements uses selectPlacements when routeKey is null or blank`() {
+        val rokt = Mockito.mock(Rokt::class.java)
+        val attributes = mapOf("country" to "US")
+
+        impl.dispatchSelectPlacements(
+            identifier = "HomePlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            config = null,
+            routeKey = null,
+            rokt = rokt,
+        )
+        impl.dispatchSelectPlacements(
+            identifier = "HomePlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            config = null,
+            routeKey = "   ",
+            rokt = rokt,
+        )
+
+        Mockito.verify(rokt, Mockito.times(2)).selectPlacements(
+            identifier = "HomePlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            fontTypefaces = null,
+            config = null,
+        )
+        Mockito.verifyNoMoreInteractions(rokt)
+    }
+
+    @Test
+    fun `dispatchSelectPlacements falls back to selectPlacements when kit lacks selectPlacementsForWrapperRoute`() {
+        val rokt = Mockito.mock(Rokt::class.java)
+        val attributes = mapOf("country" to "US")
+        Mockito
+            .doThrow(NoSuchMethodError("selectPlacementsForWrapperRoute"))
+            .`when`(rokt)
+            .selectPlacementsForWrapperRoute(
+                identifier = "CheckoutPlacement",
+                attributes = attributes,
+                embeddedViews = emptyMap(),
+                fontTypefaces = null,
+                config = null,
+                routeKey = "Checkout-42",
+            )
+
+        impl.dispatchSelectPlacements(
+            identifier = "CheckoutPlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            config = null,
+            routeKey = "Checkout-42",
+            rokt = rokt,
+        )
+
+        Mockito.verify(rokt).selectPlacementsForWrapperRoute(
+            identifier = "CheckoutPlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            fontTypefaces = null,
+            config = null,
+            routeKey = "Checkout-42",
+        )
+        Mockito.verify(rokt).selectPlacements(
+            identifier = "CheckoutPlacement",
+            attributes = attributes,
+            embeddedViews = emptyMap(),
+            fontTypefaces = null,
+            config = null,
+        )
+        Mockito.verifyNoMoreInteractions(rokt)
     }
 }

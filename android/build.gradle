@@ -131,8 +131,13 @@ dependencies {
     //
     // (See https://github.com/mparticle/mparticle-android-sdk for the latest version)
     //
-    api 'com.mparticle:android-core:[6.2.0, 7.0)'
-    compileOnly 'com.mparticle:android-rokt-kit:[6.2.0, 7.0)'
+    api 'com.mparticle:android-core:[6.3.0, 7.0)'
+    compileOnly 'com.mparticle:android-rokt-kit:[6.3.0, 7.0)'
+    constraints {
+        api('com.mparticle:android-rokt-kit:[6.3.0, 7.0)') {
+            because 'Wrapper route placement correlation requires android-rokt-kit 6.3.0 or newer when present'
+        }
+    }
 
     //
     // And, if you want to include kits, you can do so as follows:
@@ -148,8 +153,8 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation files('libs/java-json.jar')
 
-    testImplementation 'com.mparticle:android-core:6.2.0'
-    testCompileOnly 'com.mparticle:android-rokt-kit:6.2.0'
+    testImplementation 'com.mparticle:android-core:6.3.0'
+    testImplementation 'com.mparticle:android-rokt-kit:6.3.0'
     testImplementation("com.facebook.react:react-android:+")
 }
 

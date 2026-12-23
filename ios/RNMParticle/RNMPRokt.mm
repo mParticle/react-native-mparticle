@@ -116,18 +116,69 @@ static NSDictionary *safeExtractRoktConfigDict(
             fontFilesMap:(NSDictionary *)fontFilesMap
 {
     _rokt_log(@"[mParticle-Rokt] New Architecture Implementation");
-    NSMutableDictionary *finalAttributes = [self convertToMutableDictionaryOfStrings:attributes];
-
     NSDictionary *roktConfigDict = safeExtractRoktConfigDict(roktConfig);
     RoktConfig *config = [RNMPRoktConfigFactory configFromDictionary:roktConfigDict];
+    [self selectPlacementsInternal:identifer
+                        attributes:attributes
+                      placeholders:placeholders
+                            config:config
+                          routeKey:nil];
+}
+
+// New Architecture Implementation — selectPlacementsForWrapperRoute
+- (void)selectPlacementsForWrapperRoute:(NSString *)identifer
+                             attributes:(NSDictionary *)attributes
+                           placeholders:(NSArray *)placeholders
+                             roktConfig:(JS::NativeMPRokt::RoktConfigType &)roktConfig
+                           fontFilesMap:(NSDictionary *)fontFilesMap
+                               routeKey:(NSString *)routeKey
+{
+    _rokt_log(@"[mParticle-Rokt] New Architecture Implementation");
+    NSDictionary *roktConfigDict = safeExtractRoktConfigDict(roktConfig);
+    RoktConfig *config = [RNMPRoktConfigFactory configFromDictionary:roktConfigDict];
+    [self selectPlacementsInternal:identifer
+                        attributes:attributes
+                      placeholders:placeholders
+                            config:config
+                          routeKey:routeKey];
+}
 #else
 // Old Architecture Implementation — selectPlacements
 RCT_EXPORT_METHOD(selectPlacements:(NSString *) identifer attributes:(NSDictionary *)attributes placeholders:(NSArray * _Nullable)placeholders roktConfig:(NSDictionary * _Nullable)roktConfig fontFilesMap:(NSDictionary * _Nullable)fontFilesMap)
 {
     _rokt_log(@"[mParticle-Rokt] Old Architecture Implementation");
-    NSMutableDictionary *finalAttributes = [self convertToMutableDictionaryOfStrings:attributes];
     RoktConfig *config = [RNMPRoktConfigFactory configFromDictionary:roktConfig];
+    [self selectPlacementsInternal:identifer
+                        attributes:attributes
+                      placeholders:placeholders
+                            config:config
+                          routeKey:nil];
+}
+
+// Old Architecture Implementation — selectPlacementsForWrapperRoute
+RCT_EXPORT_METHOD(selectPlacementsForWrapperRoute:(NSString *) identifer attributes:(NSDictionary *)attributes placeholders:(NSArray * _Nullable)placeholders roktConfig:(NSDictionary * _Nullable)roktConfig fontFilesMap:(NSDictionary * _Nullable)fontFilesMap routeKey:(NSString * _Nullable)routeKey)
+{
+    _rokt_log(@"[mParticle-Rokt] Old Architecture Implementation");
+    RoktConfig *config = [RNMPRoktConfigFactory configFromDictionary:roktConfig];
+    [self selectPlacementsInternal:identifer
+                        attributes:attributes
+                      placeholders:placeholders
+                            config:config
+                          routeKey:routeKey];
+}
 #endif
+
+- (void)selectPlacementsInternal:(NSString *)identifer
+                      attributes:(NSDictionary *)attributes
+                    placeholders:(NSArray * _Nullable)placeholders
+                          config:(RoktConfig * _Nullable)config
+                        routeKey:(NSString * _Nullable)routeKey
+{
+    NSMutableDictionary *finalAttributes = [self convertToMutableDictionaryOfStrings:attributes];
+    NSString *trimmedRouteKey = [routeKey isKindOfClass:[NSString class]]
+        ? [routeKey stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+        : nil;
+    NSString *routeKeyCopy = trimmedRouteKey.length > 0 ? [routeKey copy] : nil;
 
     _rokt_log(@"[mParticle-Rokt] selectPlacements called with identifier: %@, attributes count: %lu", identifer, (unsigned long)finalAttributes.count);
 
@@ -142,17 +193,25 @@ RCT_EXPORT_METHOD(selectPlacements:(NSString *) identifer attributes:(NSDictiona
             __strong __typeof__(weakSelf) strongSelf = weakSelf;
             NSMutableDictionary *nativePlaceholders = strongSelf ? [strongSelf resolvePlaceholders:placeholders] : [NSMutableDictionary dictionary];
 
-            id mpInstance = [MParticle sharedInstance];
-            id roktKit = mpInstance ? [mpInstance rokt] : nil;
+            MParticle *mpInstance = [MParticle sharedInstance];
+            MPRokt *roktKit = mpInstance ? [mpInstance rokt] : nil;
             _rokt_log(@"[mParticle-Rokt] MParticle sharedInstance %@, rokt kit %@", mpInstance ? @"non-nil" : @"nil", roktKit ? @"non-nil" : @"nil");
             _rokt_log(@"[mParticle-Rokt] calling mParticle Core selectPlacements for: %@", identifer);
-            [[[MParticle sharedInstance] rokt] selectPlacements:identifer
-                                                     attributes:finalAttributes
-                                                  embeddedViews:nativePlaceholders
-                                                         config:config
-                                                        onEvent:^(RoktEvent * _Nonnull event) {
+            void (^onEventBlock)(RoktEvent * _Nonnull) = ^(RoktEvent * _Nonnull event) {
                 [weakSelf.eventManager onRoktEvents:event viewName:identifer];
-            }];
+            };
+            SEL routeSelector = NSSelectorFromString(@"mp_selectPlacements:attributes:embeddedViews:config:onEvent:routeKey:");
+            if (routeKeyCopy.length > 0 && [roktKit respondsToSelector:routeSelector]) {
+                typedef void (*RNMPSelectPlacementsRouteIMP)(id, SEL, NSString *, NSDictionary *, NSDictionary *, RoktConfig *, void (^)(RoktEvent *), NSString *);
+                RNMPSelectPlacementsRouteIMP imp = (RNMPSelectPlacementsRouteIMP)[roktKit methodForSelector:routeSelector];
+                imp(roktKit, routeSelector, identifer, finalAttributes, nativePlaceholders, config, onEventBlock, routeKeyCopy);
+            } else {
+                [roktKit selectPlacements:identifer
+                               attributes:finalAttributes
+                            embeddedViews:nativePlaceholders
+                                   config:config
+                                  onEvent:onEventBlock];
+            }
         };
 
         // A placeholder named by the app may not be mounted yet (e.g. selectPlacements from the

@@ -22,6 +22,7 @@ import type {
   DeviceConsentState,
 } from './codegenSpecs/NativeMParticle';
 import { getNativeModule } from './utils/architecture';
+import { setCurrentWrapperRouteKey } from './utils/wrapper-route';
 
 const MParticleModule: NativeMParticleInterface =
   getNativeModule<NativeMParticleInterface>('RNMParticle');
@@ -233,10 +234,36 @@ export const logScreenEvent = (
   attributes: CustomAttributes | null = null,
   shouldUploadEvent = true
 ): void => {
+  setCurrentWrapperRouteKey(null);
   MParticleModule.logScreenEvent(
     screenName,
     attributes === null ? null : normalizeCustomAttributes(attributes),
     shouldUploadEvent
+  );
+};
+
+export const reportWrapperRoute = (
+  screenName: string,
+  routeKey: string | null = null,
+  attributes: CustomAttributes | null = null
+): void => {
+  if (typeof screenName !== 'string' || screenName.trim().length === 0) {
+    setCurrentWrapperRouteKey(null);
+    return;
+  }
+  if (typeof MParticleModule.reportWrapperRoute !== 'function') {
+    setCurrentWrapperRouteKey(null);
+    return;
+  }
+  const normalizedRouteKey =
+    typeof routeKey === 'string' && routeKey.trim().length > 0
+      ? routeKey
+      : null;
+  setCurrentWrapperRouteKey(normalizedRouteKey);
+  MParticleModule.reportWrapperRoute(
+    screenName,
+    normalizedRouteKey,
+    attributes === null ? null : normalizeCustomAttributes(attributes)
   );
 };
 
@@ -1016,6 +1043,7 @@ const MParticle = {
   logMPEvent,
   logCommerceEvent,
   logScreenEvent,
+  reportWrapperRoute,
   setATTStatus,
   setATTStatusWithCustomTimestamp,
   setOptOut,

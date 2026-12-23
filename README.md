@@ -92,7 +92,7 @@ npx expo run:android
 | `dataPlanVersion`         | number   | No       | Data plan version (ignored unless `dataPlanId` is also set)                                                      |
 | `iosKits`                 | string[] | No       | iOS kits by CocoaPods name (e.g., `['mParticle-Rokt']`); see [kit names](#swift-package-manager)                 |
 | `iosDependencyManager`    | string   | No       | `'spm'` (default) takes the iOS SDK and kits from Swift Package Manager; `'cocoapods'` is the deprecated opt-out |
-| `iosSdkVersion`           | string   | No       | With `'spm'`, the exact mParticle core SDK version (`9.9.0` or newer), also used for kits without a version      |
+| `iosSdkVersion`           | string   | No       | With `'spm'`, the exact mParticle core SDK version (`9.11.0` or newer), also used for kits without a version     |
 | `iosSpmKits`              | object[] | No       | With `'spm'`, kits not in the kit list, as `{ url, product, version? }` Swift packages                           |
 | `customBaseUrl`           | string   | No       | Custom base URL for global CNAME setup on iOS and Android; must be an absolute `https://` URL or prebuild fails  |
 | `pinningDisabled`         | boolean  | No       | Disable SSL pinning in the development environment only; production keeps pinning on iOS and Android             |
@@ -208,7 +208,7 @@ List your kits by CocoaPods name at the top of `ios/Podfile`, before any `target
 $RNMParticleSPMKits = ['mParticle-Rokt']
 ```
 
-Then run `bundle exec pod install`. It prints each Swift package it links, such as `[mParticle] MyApp <- mParticle-Rokt 9.9.0`; commit the `.xcodeproj` change and `Package.resolved`. Every CocoaPods linkage works, and no `pre_install` hook is needed. To take the SDKs from CocoaPods instead, see [CocoaPods (deprecated)](#cocoapods-deprecated).
+Then run `bundle exec pod install`. It prints each Swift package it links, such as `[mParticle] MyApp <- mParticle-Rokt 9.11.0`; commit the `.xcodeproj` change and `Package.resolved`. Every CocoaPods linkage works, and no `pre_install` hook is needed. To take the SDKs from CocoaPods instead, see [CocoaPods (deprecated)](#cocoapods-deprecated).
 
 3. Import and start the mParticle Apple SDK into Swift or Objective-C.
 
@@ -331,11 +331,11 @@ In Expo apps, use `iosKits: ["mParticle-Rokt"]` for standard Rokt placements. Wi
 See [MIGRATING.md](./MIGRATING.md) for release-specific migration guidance.
 
 For Android Rokt integrations, including `MParticle.Rokt.*` APIs and
-`RoktLayoutView`, `android-core` and `android-rokt-kit` `6.0.1` or newer are
+`RoktLayoutView`, `android-core` and `android-rokt-kit` `6.3.0` or newer are
 required — that is the range this library compiles against. Apps that include
 `android-rokt-kit` must build with `compileSdk` 35+ and Android Gradle Plugin
 8.6+. Android CNAME setup through `customBaseUrl` also requires `android-core`
-`6.0.1` or newer.
+`6.3.0` or newer.
 
 See [Identity](http://docs.mparticle.com/developers/sdk/ios/identity/) for more information on supplying an `MPIdentityApiRequest` object during SDK initialization.
 
@@ -357,13 +357,13 @@ Every mParticle and Rokt SDK must come from Swift Package Manager, and none from
 
 ```ruby
 $RNMParticleSPMKits = ['mParticle-Rokt', 'mParticle-Braze-14']
-$RNMParticleSPMCoreVersion = '9.9.0'
+$RNMParticleSPMCoreVersion = '9.11.0'
 ```
 
 - `$RNMParticleSPMKits` lists kits by CocoaPods name. [`ios/mparticle_spm_kits.json`](./ios/mparticle_spm_kits.json) maps every kit of the mParticle Apple SDK to its Swift package, including `mParticle-Kochava-9` and `mParticle-Kochava-No-Tracking-9`, which ship only as Swift packages, and `RoktSDKPlus`, which already includes `mParticle-Rokt` and is supported only from Swift Package Manager. For any other kit, give `{ url: '…', product: '…', version: '…' }`.
-- `$RNMParticleSPMCoreVersion` pins the core SDK. It defaults to the version this release was tested with. Use `9.9.0` or newer: `pod install` warns when the pin is older, because older versions miss security fixes. A kit without a version gets the core's, since mParticle kits are released with the core.
+- `$RNMParticleSPMCoreVersion` pins the core SDK. It defaults to the version this release was tested with. Use `9.11.0` or newer: `pod install` warns when the pin is older, because older versions miss security fixes. A kit without a version gets the core's, since mParticle kits are released with the core.
 
-**What `pod install` changes.** On each `pod install`, this package edits your app's `.xcodeproj`: it adds a Swift package reference for the core SDK and each kit, pinned to the exact version, and links each package's product into every iOS application target that uses this package. It unlinks every kit from `ios/mparticle_spm_kits.json` that `$RNMParticleSPMKits` does not list, including one you added by hand or switched to another major version, and removes its package reference once no target links it. It never removes or replaces a package from any other URL, such as a kit you gave by `url:`: remove that in Xcode. It prints every change (`[mParticle] MyApp <- mParticle-Rokt 9.9.0`), and running it again changes nothing. It stops `pod install` with an error if a pod would add a second copy of the SDKs. Commit the `.xcodeproj` change and `ios/<App>.xcworkspace/xcshareddata/swiftpm/Package.resolved`, so every build resolves the same versions.
+**What `pod install` changes.** On each `pod install`, this package edits your app's `.xcodeproj`: it adds a Swift package reference for the core SDK and each kit, pinned to the exact version, and links each package's product into every iOS application target that uses this package. It unlinks every kit from `ios/mparticle_spm_kits.json` that `$RNMParticleSPMKits` does not list, including one you added by hand or switched to another major version, and removes its package reference once no target links it. It never removes or replaces a package from any other URL, such as a kit you gave by `url:`: remove that in Xcode. It prints every change (`[mParticle] MyApp <- mParticle-Rokt 9.11.0`), and running it again changes nothing. It stops `pod install` with an error if a pod would add a second copy of the SDKs. Commit the `.xcodeproj` change and `ios/<App>.xcworkspace/xcshareddata/swiftpm/Package.resolved`, so every build resolves the same versions.
 
 **Linkage.** This package's pod is always built as a static framework, so it works with each CocoaPods linkage:
 
@@ -506,7 +506,7 @@ class MyApplication : Application() {
 This library exposes `com.mparticle:android-core` as an `api` dependency, so you don't have to declare it. `android-rokt-kit` is `compileOnly` here, so apps using `MParticle.Rokt.*` or `RoktLayoutView` must declare it themselves in `android/app/build.gradle`:
 
 ```gradle
-implementation "com.mparticle:android-rokt-kit:[6.0.1, 7.0)"
+implementation "com.mparticle:android-rokt-kit:[6.3.0, 7.0)"
 ```
 
 With the Expo config plugin, list the kit in `androidKits` instead.

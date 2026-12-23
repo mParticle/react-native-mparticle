@@ -178,6 +178,8 @@ const MParticle = {
   // Methods
   logEvent: () => {},
   logCommerceEvent: () => {},
+  logScreenEvent: () => {},
+  reportWrapperRoute: () => {},
   logPushRegistration: () => {},
   getSession: callback => callback({sessionId: 'mockSessionId123'}),
   setOptOut: () => {},

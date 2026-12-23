@@ -1,5 +1,6 @@
 import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 import { getNativeModule, isNewArchitecture } from '../utils/architecture';
+import { getCurrentWrapperRouteKey } from '../utils/wrapper-route';
 import type { Spec as NativeMPRoktInterface } from '../codegenSpecs/rokt/NativeMPRokt';
 import { RoktEventManager } from './rokt-event-manager';
 
@@ -89,11 +90,29 @@ export abstract class Rokt {
     roktConfig?: IRoktConfig,
     fontFilesMap?: Record<string, string>
   ): Promise<void> {
-    getMPRokt().selectPlacements(
+    const nativePlaceholders = toNativePlaceholders(placeholders);
+    const nativeRoktConfig = toNativeRoktConfig(roktConfig);
+    const routeKey = getCurrentWrapperRouteKey();
+    const mpRokt = getMPRokt();
+    if (
+      routeKey !== undefined &&
+      typeof mpRokt.selectPlacementsForWrapperRoute === 'function'
+    ) {
+      mpRokt.selectPlacementsForWrapperRoute(
+        identifier,
+        attributes,
+        nativePlaceholders,
+        nativeRoktConfig,
+        fontFilesMap,
+        routeKey
+      );
+      return;
+    }
+    mpRokt.selectPlacements(
       identifier,
       attributes,
-      toNativePlaceholders(placeholders),
-      toNativeRoktConfig(roktConfig),
+      nativePlaceholders,
+      nativeRoktConfig,
       fontFilesMap
     );
   }

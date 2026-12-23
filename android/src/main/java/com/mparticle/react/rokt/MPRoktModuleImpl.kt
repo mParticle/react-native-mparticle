@@ -1,5 +1,6 @@
 package com.mparticle.react.rokt
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -18,6 +19,7 @@ import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.mparticle.MParticle
 import com.mparticle.WrapperSdk
 import com.mparticle.internal.Logger
+import com.mparticle.kits.Rokt
 import com.mparticle.kits.RoktEmbeddedView
 import com.mparticle.kits.rokt
 import com.mparticle.react.BuildConfig
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 import java.math.BigDecimal
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MPRoktModuleImpl(
     private val reactContext: ReactApplicationContext,
@@ -52,6 +55,52 @@ class MPRoktModuleImpl(
     private val eventSubscriptions = mutableMapOf<String, Job?>()
 
     fun getName(): String = MODULE_NAME
+
+    @SuppressLint("RestrictedApi")
+    fun dispatchSelectPlacements(
+        identifier: String,
+        attributes: Map<String, String>,
+        embeddedViews: Map<String, WeakReference<RoktEmbeddedView>>,
+        config: RoktConfig?,
+        routeKey: String?,
+        rokt: Rokt? = MParticle.getInstance()?.rokt,
+    ) {
+        val targetRokt = rokt ?: return
+        if (routeKey.isNullOrBlank()) {
+            targetRokt.selectPlacements(
+                identifier = identifier,
+                attributes = attributes,
+                embeddedViews = embeddedViews,
+                fontTypefaces = null,
+                config = config,
+            )
+        } else {
+            try {
+                targetRokt.selectPlacementsForWrapperRoute(
+                    identifier = identifier,
+                    attributes = attributes,
+                    embeddedViews = embeddedViews,
+                    fontTypefaces = null,
+                    config = config,
+                    routeKey = routeKey,
+                )
+            } catch (_: NoSuchMethodError) {
+                if (loggedLegacyRoktKitFallback.compareAndSet(false, true)) {
+                    Logger.warning(
+                        "Rokt wrapper route correlation requires com.mparticle:android-rokt-kit 6.3.0 or newer; " +
+                            "falling back to selectPlacements.",
+                    )
+                }
+                targetRokt.selectPlacements(
+                    identifier = identifier,
+                    attributes = attributes,
+                    embeddedViews = embeddedViews,
+                    fontTypefaces = null,
+                    config = config,
+                )
+            }
+        }
+    }
 
     fun selectShoppableAds(
         identifier: String,
@@ -370,6 +419,7 @@ class MPRoktModuleImpl(
 
     companion object {
         const val MODULE_NAME = "RNMPRokt"
+        private val loggedLegacyRoktKitFallback = AtomicBoolean(false)
 
         // How long selectPlacements waits for a named placeholder to mount before proceeding without it.
         const val PLACEHOLDER_MOUNT_TIMEOUT_MS = 2000L

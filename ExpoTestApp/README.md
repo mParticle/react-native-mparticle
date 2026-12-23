@@ -99,7 +99,7 @@ The Rokt section also demonstrates:
 - Using `RoktLayoutView` as an embedded placeholder component
 
 On Android, this package requires `android-core` and `android-rokt-kit`
-`6.2.0` or newer. Apps that include `android-rokt-kit` 6.x must build with
+`6.3.0` or newer. Apps that include `android-rokt-kit` 6.x must build with
 `compileSdk` 35+ and Android Gradle Plugin 8.6+. If
 configured, the shared Expo `customBaseUrl` setting is applied to Android through
 `NetworkOptions.setCustomBaseURL`.
@@ -263,7 +263,7 @@ Check `android/app/build.gradle` for kit dependencies (if specified):
 ```gradle
 dependencies {
     // mParticle kits
-    implementation "com.mparticle:android-rokt-kit:[6.2.0, 7.0)"
+    implementation "com.mparticle:android-rokt-kit:[6.3.0, 7.0)"
 }
 ```
 

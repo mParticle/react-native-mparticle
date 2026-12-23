@@ -35,6 +35,12 @@ abstract class NativeMParticleSpec(
         shouldUploadEvent: Boolean,
     )
 
+    abstract fun reportWrapperRoute(
+        screenName: String?,
+        routeKey: String?,
+        attributes: ReadableMap?,
+    )
+
     abstract fun setATTStatus(status: Double)
 
     abstract fun setATTStatusWithCustomTimestamp(
