@@ -180,6 +180,11 @@ const MParticle = {
   logCommerceEvent: () => {},
   logScreenEvent: () => {},
   reportWrapperRoute: () => {},
+  createReactNavigationScreenTrackingHandlers: () => ({
+    onReady: () => {},
+    onStateChange: () => {},
+    clearRouteKey: () => {},
+  }),
   logPushRegistration: () => {},
   getSession: callback => callback({sessionId: 'mockSessionId123'}),
   setOptOut: () => {},

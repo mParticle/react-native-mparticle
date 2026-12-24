@@ -22,7 +22,19 @@ import type {
   DeviceConsentState,
 } from './codegenSpecs/NativeMParticle';
 import { getNativeModule } from './utils/architecture';
-import { setCurrentWrapperRouteKey } from './utils/wrapper-route';
+import {
+  getWrapperRouteKeyProvider,
+  setCurrentWrapperRouteKey,
+  setWrapperRouteKeyProvider,
+} from './utils/wrapper-route';
+import { createNavigationScreenTrackingHandlersWith } from './utils/navigation-tracking';
+import type {
+  NavigationContainerRefLike,
+  NavigationRouteLike,
+  NavigationScreenTrackingAttributes,
+  ReactNavigationScreenTrackingHandlers,
+  ReactNavigationScreenTrackingOptions,
+} from './utils/navigation-tracking';
 
 const MParticleModule: NativeMParticleInterface =
   getNativeModule<NativeMParticleInterface>('RNMParticle');
@@ -242,6 +254,16 @@ export const logScreenEvent = (
   );
 };
 
+const isWrapperRouteSupported = (): boolean =>
+  typeof MParticleModule.reportWrapperRoute === 'function';
+
+/**
+ * Low-level manual route reporter for custom or unsupported routers.
+ * React Navigation apps should use `createReactNavigationScreenTrackingHandlers`.
+ *
+ * `routeKey` must be unique per route instance (for example React Navigation's
+ * `route.key`) and must not contain PII.
+ */
 export const reportWrapperRoute = (
   screenName: string,
   routeKey: string | null = null,
@@ -251,7 +273,7 @@ export const reportWrapperRoute = (
     setCurrentWrapperRouteKey(null);
     return;
   }
-  if (typeof MParticleModule.reportWrapperRoute !== 'function') {
+  if (!isWrapperRouteSupported()) {
     setCurrentWrapperRouteKey(null);
     return;
   }
@@ -266,6 +288,29 @@ export const reportWrapperRoute = (
     attributes === null ? null : normalizeCustomAttributes(attributes)
   );
 };
+
+/**
+ * Creates `onReady` and `onStateChange` handlers for React Navigation's `NavigationContainer`.
+ * Each route transition reports `navigationRef.getCurrentRoute()` with its per-instance
+ * `route.key` and never forwards `route.params` automatically. Placements called during a
+ * screen's mount effect read the live `getCurrentRoute()?.key` before `onStateChange` fires.
+ * Call `clearRouteKey()` on container unmount so later placements do not attach a stale route key.
+ */
+export const createReactNavigationScreenTrackingHandlers = (
+  navigationRef: NavigationContainerRefLike | null | undefined,
+  options?: ReactNavigationScreenTrackingOptions
+): ReactNavigationScreenTrackingHandlers =>
+  createNavigationScreenTrackingHandlersWith(
+    reportWrapperRoute,
+    () => setCurrentWrapperRouteKey(null),
+    navigationRef,
+    options,
+    isWrapperRouteSupported,
+    {
+      get: getWrapperRouteKeyProvider,
+      set: setWrapperRouteKeyProvider,
+    }
+  );
 
 // ATT Status methods - iOS only, will be no-op on Android
 export const setATTStatus = (status: number): void => {
@@ -1006,7 +1051,17 @@ export class MParticleError {
 }
 
 // Export Rokt functionality
-export type { IRoktConfig, ColorMode, RoktLayoutViewProps, RoktPlaceholders };
+export type {
+  IRoktConfig,
+  ColorMode,
+  RoktLayoutViewProps,
+  RoktPlaceholders,
+  NavigationContainerRefLike,
+  NavigationRouteLike,
+  NavigationScreenTrackingAttributes,
+  ReactNavigationScreenTrackingHandlers,
+  ReactNavigationScreenTrackingOptions,
+};
 export { Rokt, CacheConfig, RoktLayoutView };
 
 // ******** Exports ********
@@ -1044,6 +1099,7 @@ const MParticle = {
   logCommerceEvent,
   logScreenEvent,
   reportWrapperRoute,
+  createReactNavigationScreenTrackingHandlers,
   setATTStatus,
   setATTStatusWithCustomTimestamp,
   setOptOut,

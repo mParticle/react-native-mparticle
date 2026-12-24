@@ -485,6 +485,9 @@ RCT_EXPORT_METHOD(reportWrapperRoute:(NSString *)screenName routeKey:(NSString *
 {
     NSString *screenNameCopy = [screenName isKindOfClass:[NSString class]] ? [screenName copy] : nil;
     NSString *trimmedScreenName = [screenNameCopy stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (trimmedScreenName.length == 0) {
+        return;
+    }
     NSString *trimmedRouteKey = [routeKey isKindOfClass:[NSString class]]
         ? [routeKey stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
         : nil;
@@ -493,9 +496,6 @@ RCT_EXPORT_METHOD(reportWrapperRoute:(NSString *)screenName routeKey:(NSString *
     // methodQueue is the main queue, so JS calls run inline in FIFO order with RNMPRokt;
     // RCTExecuteOnMainQueue hops asynchronously via dispatch_async if called off-main directly.
     RCTExecuteOnMainQueue(^{
-        if (trimmedScreenName.length == 0) {
-            return;
-        }
         MParticle *instance = [MParticle sharedInstance];
         if (instance == nil) {
             return;
@@ -504,7 +504,7 @@ RCT_EXPORT_METHOD(reportWrapperRoute:(NSString *)screenName routeKey:(NSString *
         if (![instance respondsToSelector:selector]) {
             static dispatch_once_t onceToken;
             dispatch_once(&onceToken, ^{
-                RCTLogInfo(@"[mParticle] Automatic wrapper route reporting requires mParticle Apple SDK 9.11.0 or newer (available via Swift Package Manager); skipping on older CocoaPods SDK.");
+                RCTLogInfo(@"[mParticle] Automatic wrapper route reporting requires mParticle Apple SDK 9.11.0 or newer; skipping on older native SDK.");
             });
             return;
         }

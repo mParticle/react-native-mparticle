@@ -594,6 +594,110 @@ To log screen events:
 MParticle.logScreenEvent('Test screen', { 'Test key': 'Test value' });
 ```
 
+> **Warning:** A manual `logScreenEvent` call turns automatic screen views off
+> for that app version. Do not mix manual `logScreenEvent` calls with automatic
+> screen tracking.
+
+### Automatic Screen Tracking Helpers
+
+Automatic screen tracking requires the helper below on React Native. Native
+SDKs cannot observe JavaScript routes, so nothing is logged without it even
+when automatic screen views are enabled.
+
+**Requirements:**
+
+- **Android:** `com.mparticle:android-core` and `com.mparticle:android-rokt-kit`
+  `6.3.0` or newer.
+- **iOS:** `mParticle-Apple-SDK` `9.11.0` or newer through Swift Package
+  Manager. CocoaPods (`9.7.6`) does nothing for automatic screen tracking.
+
+Tracking starts once the workspace's iOS or Android input has **Automatically
+Log Screen Views** enabled (**Setup → Inputs → Platforms → Advanced Settings**).
+
+For React Navigation, pass your `NavigationContainer` ref to
+`createReactNavigationScreenTrackingHandlers`. Each route transition reports
+the focused leaf screen's `route.name` (for nested navigators too) together with
+React Navigation's unique per-instance `route.key` so native decides whether to
+log and correlates Rokt placements with the originating screen view.
+`route.params` are never forwarded automatically because params often contain
+PII; pass `getRouteAttributes` to attach safe custom attributes explicitly.
+
+```js
+const screenTracking = useMemo(
+  () => MParticle.createReactNavigationScreenTrackingHandlers(navigationRef),
+  [navigationRef]
+);
+
+useEffect(() => {
+  return () => screenTracking.clearRouteKey();
+}, [screenTracking]);
+
+<NavigationContainer
+  ref={navigationRef}
+  onReady={screenTracking.onReady}
+  onStateChange={screenTracking.onStateChange}
+/>;
+```
+
+If your app already has `onReady` or `onStateChange` handlers (for example,
+for analytics or crash reporting), call the tracking handler alongside them:
+
+```js
+<NavigationContainer
+  ref={navigationRef}
+  onReady={() => {
+    screenTracking.onReady();
+    myOnReadyHandler();
+  }}
+  onStateChange={state => {
+    screenTracking.onStateChange();
+    myOnStateChangeHandler(state);
+  }}
+/>
+```
+
+If you cannot pass `onStateChange` directly to `NavigationContainer`, attach
+`screenTracking.onStateChange` as a state listener instead (and call
+`screenTracking.onReady()` once the container is ready):
+
+```js
+useEffect(() => {
+  const unsubscribe = navigationRef.addListener(
+    'state',
+    screenTracking.onStateChange
+  );
+  return () => {
+    unsubscribe();
+    screenTracking.clearRouteKey();
+  };
+}, [navigationRef, screenTracking]);
+```
+
+Dedicated Expo Router support is coming soon. Until then, use the
+`navigationRef.addListener('state', screenTracking.onStateChange)` wiring above.
+
+For custom or unsupported routers, `MParticle.reportWrapperRoute(screenName, routeKey, attributes)` is the low-level manual entry point. Pass a `routeKey`
+that is unique per route instance and never contains PII, and report the route
+before requesting that screen's placements.
+
+Placements requested inside a screen's mount effect read the live
+`getCurrentRoute()?.key` from your `navigationRef` rather than waiting for
+`onStateChange`. Native falls back to standard screen-view resolution if it has
+not yet received that route key.
+
+Build the handlers once (for example with `useMemo` or `useRef`) and call
+`screenTracking.clearRouteKey()` from the same object when unmounting your
+`NavigationContainer` so later Rokt placements do not attach a stale route key.
+
+**Troubleshooting:** Nothing is logged when:
+
+- **Automatically Log Screen Views** is off for the workspace's iOS or Android
+  input (configuration is cached, so reinstall the app after changing it).
+- The navigation tracking helper is not attached.
+- A manual `logScreenEvent` call latched automatic screen views off for this app
+  version.
+- iOS uses CocoaPods (`9.7.6`) instead of Swift Package Manager (`9.11.0+`).
+
 ### Null Custom Attribute Values
 
 Custom event and product attributes accept `null`. The React Native SDK

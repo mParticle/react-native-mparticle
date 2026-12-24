@@ -272,14 +272,25 @@ static void (^RNMPStubbedReportWrapperRouteHandler)(NSString *screenName, NSStri
     testWindow.rootViewController = rootVC;
     [testWindow makeKeyAndVisible];
     if (existing != nil && existing != testWindow) {
+        BOOL previousWasHidden = existing.hidden;
         existing.hidden = YES;
+        objc_setAssociatedObject(testWindow, @selector(makeTestKeyWindowWithRootViewController:previousKeyWindow:), existing, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(testWindow, @selector(tearDownTestWindow:previousKeyWindow:), @(previousWasHidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return testWindow;
 }
 
 - (void)tearDownTestWindow:(UIWindow *)testWindow previousKeyWindow:(UIWindow *)previousKeyWindow
 {
-    if (previousKeyWindow != nil && previousKeyWindow != testWindow) {
+    UIWindow *hiddenWindow = objc_getAssociatedObject(testWindow, @selector(makeTestKeyWindowWithRootViewController:previousKeyWindow:));
+    NSNumber *previousWasHidden = objc_getAssociatedObject(testWindow, @selector(tearDownTestWindow:previousKeyWindow:));
+    objc_setAssociatedObject(testWindow, @selector(makeTestKeyWindowWithRootViewController:previousKeyWindow:), nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(testWindow, @selector(tearDownTestWindow:previousKeyWindow:), nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    BOOL shouldRestoreVisible = previousWasHidden == nil || !previousWasHidden.boolValue;
+    if (hiddenWindow != nil && hiddenWindow != testWindow) {
+        hiddenWindow.hidden = !shouldRestoreVisible;
+    }
+    if (previousKeyWindow != nil && previousKeyWindow != testWindow && shouldRestoreVisible) {
         previousKeyWindow.hidden = NO;
         [previousKeyWindow makeKeyWindow];
     }
@@ -709,6 +720,50 @@ static void (^RNMPStubbedReportWrapperRouteHandler)(NSString *screenName, NSStri
 {
     XCTAssertTrue([RNMPRokt instancesRespondToSelector:NSSelectorFromString(@"selectPlacements:attributes:placeholders:roktConfig:fontFilesMap:")]);
     XCTAssertTrue([RNMPRokt instancesRespondToSelector:NSSelectorFromString(@"selectPlacementsForWrapperRoute:attributes:placeholders:roktConfig:fontFilesMap:routeKey:")]);
+}
+
+- (void)testReportWrapperRouteSkipsBlankScreenNameWithoutCallingNative
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"   " routeKey:@"Key-1" attributes:nil];
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rnRoot = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    if (rnRoot == nil) {
+        return;
+    }
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rnRoot previousKeyWindow:&previousKeyWindow];
+    __block NSInteger invocations = 0;
+    RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, __unused NSString *routeKey, __unused NSDictionary *attributes, __unused UIViewController *hostController) {
+        invocations += 1;
+    };
+    method_exchangeImplementations(originalMethod, stubMethod);
+    @try {
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"   " routeKey:@"Key-1" attributes:nil];
+        [module reportWrapperRoute:@"" routeKey:@"Key-2" attributes:nil];
+        [module reportWrapperRoute:nil routeKey:@"Key-3" attributes:nil];
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        XCTAssertEqual(invocations, 0);
+
+        [module reportWrapperRoute:@"Checkout" routeKey:@"Key-4" attributes:nil];
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    } @finally {
+        method_exchangeImplementations(originalMethod, stubMethod);
+        RNMPStubbedReportWrapperRouteHandler = nil;
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+    XCTAssertEqual(invocations, 1);
 }
 
 @end

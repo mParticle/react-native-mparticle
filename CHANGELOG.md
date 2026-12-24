@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `createReactNavigationScreenTrackingHandlers` for React Navigation automatic screen tracking, using per-instance `route.key` values, live route-key reads for mount-effect placements, and owner-scoped unmount cleanup
+- Bridge `reportWrapperRoute` for manual route reporting from custom or unsupported routers
+
+### Changed
+
+- Require `android-core` and `android-rokt-kit` `6.3.0+` on Android and `mParticle-Apple-SDK` `9.11.0+` via Swift Package Manager on iOS for automatic screen tracking (CocoaPods `9.7.6` remains a no-op)
+
 ### Fixed
 
 - Report this SDK's version to mParticle on Android instead of an empty string, so kits receive it
