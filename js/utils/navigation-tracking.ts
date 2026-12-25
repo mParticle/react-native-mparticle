@@ -62,6 +62,18 @@ export function extractRouteKey(
   return route.key.trim().length > 0 ? route.key : null;
 }
 
+function resolveScreenName(
+  route: NavigationRouteLike,
+  options?: ReactNavigationScreenTrackingOptions
+): string | null {
+  const rawName = options?.getScreenName
+    ? options.getScreenName(route)
+    : route.name;
+  return typeof rawName === 'string' && rawName.trim().length > 0
+    ? rawName
+    : null;
+}
+
 export function reportNavigationRouteWith(
   reportRoute: ReportWrapperRouteFn,
   clearRouteKey: () => void,
@@ -73,14 +85,12 @@ export function reportNavigationRouteWith(
     clearRouteKey();
     return false;
   }
-  let rawName: string | null | undefined;
+  let screenName: string | null;
   let routeKey: string | null;
   let attributes: NavigationScreenTrackingAttributes | null;
   try {
-    rawName = options?.getScreenName
-      ? options.getScreenName(route)
-      : route.name;
-    if (typeof rawName !== 'string' || rawName.trim().length === 0) {
+    screenName = resolveScreenName(route, options);
+    if (screenName === null) {
       clearRouteKey();
       return false;
     }
@@ -97,7 +107,7 @@ export function reportNavigationRouteWith(
     clearRouteKey();
     throw err;
   }
-  reportRoute(rawName, routeKey, attributes);
+  reportRoute(screenName, routeKey, attributes);
   return true;
 }
 
@@ -121,8 +131,31 @@ export function createNavigationScreenTrackingHandlersWith(
     typeof navigationRef?.getCurrentRoute === 'function'
       ? navigationRef
       : navigationRef?.current;
-  const keyProvider = (): string | null =>
-    extractRouteKey(resolveNavigator()?.getCurrentRoute?.());
+  let resolvingRouteKey = false;
+  const keyProvider = (): string | null => {
+    if (resolvingRouteKey) {
+      return null;
+    }
+    const route = resolveNavigator()?.getCurrentRoute?.();
+    if (route == null) {
+      return null;
+    }
+    const routeKey = extractRouteKey(route);
+    if (routeKey === null) {
+      return null;
+    }
+    resolvingRouteKey = true;
+    try {
+      if (!isSupported() || resolveScreenName(route, options) === null) {
+        return null;
+      }
+    } catch {
+      return null;
+    } finally {
+      resolvingRouteKey = false;
+    }
+    return keyProviderAccess.get() === keyProvider ? routeKey : null;
+  };
   const clearIfOwned = (): void => {
     if (keyProviderAccess.get() === keyProvider) {
       clearRouteKey();

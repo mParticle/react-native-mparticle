@@ -523,4 +523,239 @@ describe('React Navigation auto-screen tracking helpers', () => {
     unsubscribe();
     handlers.clearRouteKey();
   });
+
+  it('omits live route.key for screens excluded by getScreenName before onStateChange', async () => {
+    let currentRoute: { key?: string; name?: string } = {
+      key: 'Allowed-1',
+      name: 'Allowed',
+    };
+    const excludedValues: Array<string | null | undefined> = [
+      null,
+      undefined,
+      '',
+      '   ',
+    ];
+    let excludedResult: string | null | undefined = null;
+    const handlers = createReactNavigationScreenTrackingHandlers(
+      { getCurrentRoute: () => currentRoute },
+      {
+        getScreenName: r => {
+          if (r.name === 'Excluded') {
+            return excludedResult;
+          }
+          return r.name;
+        },
+      }
+    );
+
+    handlers.onReady();
+
+    let excludedIndex = 0;
+    for (const value of excludedValues) {
+      excludedIndex += 1;
+      excludedResult = value;
+      currentRoute = { key: `Excluded-${excludedIndex}`, name: 'Excluded' };
+      mockNativeMPRokt.selectPlacements.mockClear();
+      mockNativeMPRokt.selectPlacementsForWrapperRoute?.mockClear();
+
+      await Rokt.selectPlacements('ExcludedPlacement', {});
+      expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+      expect(
+        mockNativeMPRokt.selectPlacementsForWrapperRoute
+      ).not.toHaveBeenCalled();
+    }
+
+    // Subsequent included screen still correlates before onStateChange.
+    currentRoute = { key: 'Allowed-2', name: 'Allowed' };
+    await Rokt.selectPlacements('AllowedPlacement', {});
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenLastCalledWith(
+      'AllowedPlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'Allowed-2'
+    );
+  });
+
+  it('omits live route.key for blank or missing route.name before onStateChange', async () => {
+    let currentRoute: { key?: string; name?: string } = {
+      key: 'Allowed-1',
+      name: 'Allowed',
+    };
+    const handlers = createReactNavigationScreenTrackingHandlers({
+      getCurrentRoute: () => currentRoute,
+    });
+
+    handlers.onReady();
+
+    for (const route of [
+      { key: 'BlankName-1', name: '   ' },
+      { key: 'MissingName-1' },
+    ]) {
+      currentRoute = route;
+      mockNativeMPRokt.selectPlacements.mockClear();
+      mockNativeMPRokt.selectPlacementsForWrapperRoute?.mockClear();
+
+      await Rokt.selectPlacements('Placement', {});
+      expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+      expect(
+        mockNativeMPRokt.selectPlacementsForWrapperRoute
+      ).not.toHaveBeenCalled();
+    }
+
+    currentRoute = { key: 'Allowed-2', name: 'Allowed' };
+    await Rokt.selectPlacements('AllowedPlacement', {});
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenLastCalledWith(
+      'AllowedPlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'Allowed-2'
+    );
+  });
+
+  it('omits live route.key and skips getScreenName when native lacks reportWrapperRoute', async () => {
+    const getScreenName = jest.fn((r: { name?: string }) => r.name);
+    const handlers = createReactNavigationScreenTrackingHandlers(
+      { getCurrentRoute: () => ({ key: 'Allowed-1', name: 'Allowed' }) },
+      { getScreenName }
+    );
+
+    handlers.onReady();
+    getScreenName.mockClear();
+    delete (mockNativeMParticle as { reportWrapperRoute?: jest.Mock })
+      .reportWrapperRoute;
+
+    await Rokt.selectPlacements('UnsupportedPlacement', {});
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).not.toHaveBeenCalled();
+    expect(getScreenName).not.toHaveBeenCalled();
+  });
+
+  it('skips getScreenName when the current route has no usable key', async () => {
+    const getScreenName = jest.fn((r: { name?: string }) => r.name);
+    let currentRoute: { key?: string; name?: string } = {
+      key: 'Allowed-1',
+      name: 'Allowed',
+    };
+    const handlers = createReactNavigationScreenTrackingHandlers(
+      { getCurrentRoute: () => currentRoute },
+      { getScreenName }
+    );
+
+    handlers.onReady();
+    getScreenName.mockClear();
+
+    currentRoute = { key: '   ', name: 'Allowed' };
+    await Rokt.selectPlacements('KeylessPlacement', {});
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).not.toHaveBeenCalled();
+    expect(getScreenName).not.toHaveBeenCalled();
+  });
+
+  it('falls back to unkeyed placement and recovers after getScreenName throws', async () => {
+    let currentRoute: { key?: string; name?: string } = {
+      key: 'Allowed-1',
+      name: 'Allowed',
+    };
+    let shouldThrow = false;
+    const handlers = createReactNavigationScreenTrackingHandlers(
+      { getCurrentRoute: () => currentRoute },
+      {
+        getScreenName: r => {
+          if (shouldThrow) {
+            throw new Error('screen name lookup failed');
+          }
+          return r.name;
+        },
+      }
+    );
+
+    handlers.onReady();
+    shouldThrow = true;
+
+    await Rokt.selectPlacements('ThrownPlacement', {});
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).not.toHaveBeenCalled();
+
+    shouldThrow = false;
+    currentRoute = { key: 'Allowed-2', name: 'Allowed' };
+    await Rokt.selectPlacements('RecoveredPlacement', {});
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenLastCalledWith(
+      'RecoveredPlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'Allowed-2'
+    );
+  });
+
+  it('guards against re-entrant placements and ownership changes in getScreenName', async () => {
+    let clearInsideMapper = false;
+    let triggerReentrant = false;
+    const clearRef: { current?: () => void } = {};
+    const handlers = createReactNavigationScreenTrackingHandlers(
+      { getCurrentRoute: () => ({ key: 'Allowed-1', name: 'Allowed' }) },
+      {
+        getScreenName: r => {
+          if (triggerReentrant) {
+            triggerReentrant = false;
+            void Rokt.selectPlacements('InnerPlacement', {});
+          }
+          if (clearInsideMapper) {
+            clearRef.current?.();
+          }
+          return r.name;
+        },
+      }
+    );
+    clearRef.current = handlers.clearRouteKey;
+
+    handlers.onReady();
+
+    triggerReentrant = true;
+    await Rokt.selectPlacements('OuterPlacement', {});
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledWith(
+      'InnerPlacement',
+      {},
+      undefined,
+      {},
+      undefined
+    );
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenLastCalledWith(
+      'OuterPlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'Allowed-1'
+    );
+
+    mockNativeMPRokt.selectPlacements.mockClear();
+    mockNativeMPRokt.selectPlacementsForWrapperRoute?.mockClear();
+    clearInsideMapper = true;
+    await Rokt.selectPlacements('ClearedPlacement', {});
+    expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).not.toHaveBeenCalled();
+  });
 });
