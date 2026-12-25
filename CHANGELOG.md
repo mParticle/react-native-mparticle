@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add `createReactNavigationScreenTrackingHandlers` for React Navigation automatic screen tracking, using per-instance `route.key` values, live route-key reads for mount-effect placements, and owner-scoped unmount cleanup
+- Add `useExpoRouterScreenTracking` for Expo Router automatic screen tracking, deriving screen names from `useSegments()` and reading per-instance `route.key` values via `navigationRef`
 - Bridge `reportWrapperRoute` for manual route reporting from custom or unsupported routers
 
 ### Changed

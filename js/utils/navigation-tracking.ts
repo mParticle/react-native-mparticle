@@ -21,6 +21,37 @@ export interface NavigationScreenTrackingAttributes {
   [key: string]: string | number | boolean | null;
 }
 
+export interface ExpoRouterNavigationContainerRefLike {
+  getCurrentRoute?: () => NavigationRouteLike | null | undefined;
+  addListener?: (event: 'state', cb: () => void) => (() => void) | undefined;
+}
+
+/**
+ * Formats Expo Router segments into a PII-free screen name such as `/product/[id]`.
+ * Maps empty or blank-only arrays to `/` for the root screen and returns `null`
+ * only for missing (`null`/`undefined`) or non-array input.
+ */
+export function formatExpoRouterSegments(
+  segments: readonly string[] | null | undefined
+): string | null {
+  if (!Array.isArray(segments)) {
+    return null;
+  }
+  const parts: string[] = [];
+  for (const segment of segments) {
+    if (typeof segment !== 'string') {
+      continue;
+    }
+    const trimmed = segment.trim();
+    const stripped = trimmed.replace(/^\/+|\/+$/g, '');
+    const cleaned = stripped.trim();
+    if (cleaned.length > 0) {
+      parts.push(cleaned);
+    }
+  }
+  return parts.length > 0 ? `/${parts.join('/')}` : '/';
+}
+
 export interface ReactNavigationScreenTrackingOptions {
   /**
    * Maps a navigation route to a screen name. Defaults to `route.name`.
@@ -155,9 +186,8 @@ export function createNavigationScreenTrackingHandlersWith(
     );
     if (
       reported ||
-      (route != null &&
-        isSupported() &&
-        keyProviderAccess.get() === priorProvider)
+      (isSupported() &&
+        (route == null || keyProviderAccess.get() === priorProvider))
     ) {
       keyProviderAccess.set(keyProvider);
     }

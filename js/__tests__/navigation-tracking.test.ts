@@ -370,6 +370,36 @@ describe('React Navigation auto-screen tracking helpers', () => {
     expect(mockNativeMPRokt.selectPlacements).toHaveBeenCalledTimes(2);
   });
 
+  it('installs live key on cold start with null route and ignores stale owner clear', async () => {
+    const stateA: { route?: { key?: string; name?: string } } = {};
+    const handlersB = createReactNavigationScreenTrackingHandlers({
+      getCurrentRoute: () => ({ key: 'ContainerB-1', name: 'B' }),
+    });
+    const handlersA = createReactNavigationScreenTrackingHandlers({
+      getCurrentRoute: () => stateA.route,
+    });
+
+    handlersB.onReady();
+    // Container A mounts with route == null before its first route appears.
+    handlersA.onStateChange();
+    // Stale unmount cleanup from Container B must not clear Container A.
+    handlersB.clearRouteKey();
+
+    stateA.route = { key: 'ContainerA-1', name: 'A' };
+    await Rokt.selectPlacements('ColdStartPlacement', {});
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenCalledWith(
+      'ColdStartPlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'ContainerA-1'
+    );
+    expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
+  });
+
   it('does not clear a replacement handler sharing the same route.key', async () => {
     const ref = {
       getCurrentRoute: () => ({ key: 'Shared-1', name: 'Shared' }),

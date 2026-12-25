@@ -673,8 +673,30 @@ useEffect(() => {
 }, [navigationRef, screenTracking]);
 ```
 
-Dedicated Expo Router support is coming soon. Until then, use the
-`navigationRef.addListener('state', screenTracking.onStateChange)` wiring above.
+For Expo Router, call `useExpoRouterScreenTracking` in your root layout with
+the segments from `useSegments()` and the ref from
+`useNavigationContainerRef()`:
+
+```js
+import { Stack, useNavigationContainerRef, useSegments } from 'expo-router';
+import MParticle from 'react-native-mparticle';
+
+export default function RootLayout() {
+  const segments = useSegments();
+  const navigationRef = useNavigationContainerRef();
+  MParticle.useExpoRouterScreenTracking(segments, navigationRef);
+  return <Stack />;
+}
+```
+
+Screen names come from `useSegments()` (for example `/product/[id]`, and `/`
+for the root route when segments are empty), never `usePathname()`, so dynamic
+IDs and personal data stay out of screen names. Missing or non-array segments
+(`null`, `undefined`, or non-array values) skip screen-view reporting while
+keeping the route's own `routeKey` live for placement correlation, even if
+`options.getScreenName` is provided; a blank `getScreenName` return does the
+same. `route.key` comes from `navigationRef.getCurrentRoute()?.key`, and
+`route.params` are never forwarded automatically.
 
 For custom or unsupported routers, `MParticle.reportWrapperRoute(screenName, routeKey, attributes)` is the low-level manual entry point. Pass a `routeKey`
 that is unique per route instance and never contains PII, and report the route

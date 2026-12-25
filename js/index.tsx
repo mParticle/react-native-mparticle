@@ -1,5 +1,6 @@
 'use strict';
 
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import {
   Rokt,
@@ -27,8 +28,12 @@ import {
   setCurrentWrapperRouteKey,
   setWrapperRouteKeyProvider,
 } from './utils/wrapper-route';
-import { createNavigationScreenTrackingHandlersWith } from './utils/navigation-tracking';
+import {
+  createNavigationScreenTrackingHandlersWith,
+  formatExpoRouterSegments,
+} from './utils/navigation-tracking';
 import type {
+  ExpoRouterNavigationContainerRefLike,
   NavigationContainerRefLike,
   NavigationRouteLike,
   NavigationScreenTrackingAttributes,
@@ -259,7 +264,8 @@ const isWrapperRouteSupported = (): boolean =>
 
 /**
  * Low-level manual route reporter for custom or unsupported routers.
- * React Navigation apps should use `createReactNavigationScreenTrackingHandlers`.
+ * React Navigation apps should use `createReactNavigationScreenTrackingHandlers`,
+ * and Expo Router apps should use `useExpoRouterScreenTracking`.
  *
  * `routeKey` must be unique per route instance (for example React Navigation's
  * `route.key`) and must not contain PII.
@@ -311,6 +317,73 @@ export const createReactNavigationScreenTrackingHandlers = (
       set: setWrapperRouteKeyProvider,
     }
   );
+
+/**
+ * Tracks screens automatically in Expo Router apps.
+ * Derives PII-free screen names from `useSegments()` (for example `/product/[id]`),
+ * reads the per-instance `route.key` from `navigationRef.getCurrentRoute()?.key`,
+ * and subscribes to `navigationRef.addListener('state', ...)` when available.
+ * Missing or non-array `segments` skip screen-view reporting while keeping
+ * the route's own `routeKey` live for placement correlation, even when
+ * `options.getScreenName` is provided.
+ * Never forwards `route.params` automatically; pass `options.getRouteAttributes`
+ * to attach safe custom attributes explicitly.
+ * Unlike `createReactNavigationScreenTrackingHandlers`, `options.getScreenName`
+ * defaults to the formatted `segments` path instead of `route.name`.
+ */
+export const useExpoRouterScreenTracking = (
+  segments: readonly string[] | null | undefined,
+  navigationRef: ExpoRouterNavigationContainerRefLike | null | undefined,
+  options?: ReactNavigationScreenTrackingOptions
+): void => {
+  const [stateTick, setStateTick] = useState(0);
+  const latest = useRef({ segments, options });
+  useLayoutEffect(() => {
+    latest.current = { segments, options };
+  });
+  const tracking = useMemo(
+    () =>
+      createReactNavigationScreenTrackingHandlers(navigationRef, {
+        getScreenName: route => {
+          const segmentName = formatExpoRouterSegments(latest.current.segments);
+          if (segmentName === null) {
+            return null;
+          }
+          return latest.current.options?.getScreenName
+            ? latest.current.options.getScreenName(route)
+            : segmentName;
+        },
+        getRouteAttributes: route =>
+          latest.current.options?.getRouteAttributes?.(route),
+      }),
+    [navigationRef]
+  );
+  useEffect(
+    () => navigationRef?.addListener?.('state', () => setStateTick(t => t + 1)),
+    [navigationRef]
+  );
+  const screenName = formatExpoRouterSegments(segments);
+  const currentKey = () => navigationRef?.getCurrentRoute?.()?.key;
+  const layoutKey = useRef<string | undefined>(undefined);
+  // Layout effect: runs before the new screen's own effects, so an offer requested there gets the right page.
+  useLayoutEffect(() => {
+    if (!navigationRef) {
+      return;
+    }
+    layoutKey.current = currentKey();
+    tracking.onStateChange();
+  }, [tracking, navigationRef, screenName, stateTick]);
+  // On a cold start the route appears only after the layout effect.
+  useEffect(() => {
+    if (!navigationRef) {
+      return;
+    }
+    if (currentKey() !== layoutKey.current) {
+      tracking.onStateChange();
+    }
+  }, [tracking, navigationRef, screenName, stateTick]);
+  useEffect(() => tracking.clearRouteKey, [tracking]);
+};
 
 // ATT Status methods - iOS only, will be no-op on Android
 export const setATTStatus = (status: number): void => {
@@ -1056,6 +1129,7 @@ export type {
   ColorMode,
   RoktLayoutViewProps,
   RoktPlaceholders,
+  ExpoRouterNavigationContainerRefLike,
   NavigationContainerRefLike,
   NavigationRouteLike,
   NavigationScreenTrackingAttributes,
@@ -1100,6 +1174,7 @@ const MParticle = {
   logScreenEvent,
   reportWrapperRoute,
   createReactNavigationScreenTrackingHandlers,
+  useExpoRouterScreenTracking,
   setATTStatus,
   setATTStatusWithCustomTimestamp,
   setOptOut,

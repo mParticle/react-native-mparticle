@@ -185,6 +185,7 @@ const MParticle = {
     onStateChange: () => {},
     clearRouteKey: () => {},
   }),
+  useExpoRouterScreenTracking: () => {},
   logPushRegistration: () => {},
   getSession: callback => callback({sessionId: 'mockSessionId123'}),
   setOptOut: () => {},
