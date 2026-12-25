@@ -24,7 +24,8 @@ export interface NavigationScreenTrackingAttributes {
 export interface ReactNavigationScreenTrackingOptions {
   /**
    * Maps a navigation route to a screen name. Defaults to `route.name`.
-   * Return a nullish or blank string to skip reporting and clear the active route key.
+   * Return a nullish or blank string to skip reporting the screen view while
+   * keeping the route's own `routeKey` live for placement correlation.
    */
   getScreenName?: (route: NavigationRouteLike) => string | null | undefined;
   /**
@@ -89,13 +90,12 @@ export function reportNavigationRouteWith(
   let routeKey: string | null;
   let attributes: NavigationScreenTrackingAttributes | null;
   try {
-    screenName = resolveScreenName(route, options);
-    if (screenName === null) {
+    if (isSupported && !isSupported()) {
       clearRouteKey();
       return false;
     }
-    if (isSupported && !isSupported()) {
-      clearRouteKey();
+    screenName = resolveScreenName(route, options);
+    if (screenName === null) {
       return false;
     }
     routeKey = extractRouteKey(route);
@@ -131,29 +131,11 @@ export function createNavigationScreenTrackingHandlersWith(
     typeof navigationRef?.getCurrentRoute === 'function'
       ? navigationRef
       : navigationRef?.current;
-  let resolvingRouteKey = false;
   const keyProvider = (): string | null => {
-    if (resolvingRouteKey) {
+    if (!isSupported()) {
       return null;
     }
-    const route = resolveNavigator()?.getCurrentRoute?.();
-    if (route == null) {
-      return null;
-    }
-    const routeKey = extractRouteKey(route);
-    if (routeKey === null) {
-      return null;
-    }
-    resolvingRouteKey = true;
-    try {
-      if (!isSupported() || resolveScreenName(route, options) === null) {
-        return null;
-      }
-    } catch {
-      return null;
-    } finally {
-      resolvingRouteKey = false;
-    }
+    const routeKey = extractRouteKey(resolveNavigator()?.getCurrentRoute?.());
     return keyProviderAccess.get() === keyProvider ? routeKey : null;
   };
   const clearIfOwned = (): void => {
@@ -163,6 +145,7 @@ export function createNavigationScreenTrackingHandlersWith(
   };
   const reportCurrentRoute = (): void => {
     const route = resolveNavigator()?.getCurrentRoute?.();
+    const priorProvider = keyProviderAccess.get();
     const reported = reportNavigationRouteWith(
       reportRoute,
       clearRouteKey,
@@ -170,7 +153,12 @@ export function createNavigationScreenTrackingHandlersWith(
       options,
       isSupported
     );
-    if (reported) {
+    if (
+      reported ||
+      (route != null &&
+        isSupported() &&
+        keyProviderAccess.get() === priorProvider)
+    ) {
       keyProviderAccess.set(keyProvider);
     }
   };
