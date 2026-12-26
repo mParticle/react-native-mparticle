@@ -324,7 +324,7 @@ For standard Rokt placements, add the mParticle Rokt kit:
 $RNMParticleSPMKits = ['mParticle-Rokt']
 ```
 
-With [CocoaPods](#cocoapods-deprecated), declare the pod instead: `pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'`. `9.7.6` is the newest kit on CocoaPods trunk, which is read-only, and it requires `Rokt-Widget` `~> 5.4`, so Rokt iOS resolves transitively from this floor — do not declare `Rokt-Widget` yourself. The latest fixes (kit `9.9.0`, `Rokt-Widget` `5.7.0`) are only available with Swift Package Manager.
+With [CocoaPods](#cocoapods-deprecated), declare the pod instead: `pod 'mParticle-Rokt', '>= 9.7.6', '< 10.0'`. `9.7.6` is the newest kit on CocoaPods trunk, which is read-only, and it requires `Rokt-Widget` `~> 5.4`, so Rokt iOS resolves transitively from this floor — do not declare `Rokt-Widget` yourself. The latest fixes (kit `9.11.0`, `Rokt-Widget` `5.8.0`) are only available with Swift Package Manager.
 
 In Expo apps, use `iosKits: ["mParticle-Rokt"]` for standard Rokt placements. With `iosDependencyManager: 'cocoapods'`, the Expo plugin pins `mParticle-Rokt` to `>= 9.7.6, < 10.0`. It does not add payment-extension pods or URL callback forwarding in this release.
 
@@ -349,7 +349,7 @@ and build your workspace from xCode.
 
 ### Swift Package Manager
 
-This package takes the mParticle SDKs from Swift Package Manager by default. React Native and this package still install with CocoaPods, but the mParticle core SDK and its kits are Swift packages linked into your app target. CocoaPods trunk becomes read-only on 2 December 2026 ([announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)), so taking the SDKs from CocoaPods is [deprecated](#cocoapods-deprecated). iOS only: a Podfile with a tvOS target that uses this package must opt out, for the whole Podfile.
+This package takes the mParticle SDKs from Swift Package Manager by default. React Native and this package still install with CocoaPods, but the mParticle core SDK and its kits are Swift packages linked into your app target. CocoaPods trunk became read-only on 2 December 2026 ([announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)), so taking the SDKs from CocoaPods is [deprecated](#cocoapods-deprecated). iOS only: a Podfile with a tvOS target that uses this package must opt out, for the whole Podfile.
 
 Every mParticle and Rokt SDK must come from Swift Package Manager, and none from CocoaPods. If the core comes from one and a kit from the other, the app contains two copies of the SDK: it builds and archives without warnings, then crashes at runtime.
 
@@ -392,7 +392,7 @@ To take the mParticle SDKs from CocoaPods instead, set this at the top of `ios/P
 $RNMParticleDisableSPM = true
 ```
 
-CocoaPods trunk becomes read-only on 2 December 2026, and a future release will remove this option. If the app target still links the mParticle Swift packages, `pod install` warns: remove them from the target, or the app contains two copies of the SDK. `ios/mparticle_spm_kits.json` marks the kits this package supports only from Swift Package Manager.
+CocoaPods trunk became read-only on 2 December 2026, and a future release will remove this option. If the app target still links the mParticle Swift packages, `pod install` warns: remove them from the target, or the app contains two copies of the SDK. `ios/mparticle_spm_kits.json` marks the kits this package supports only from Swift Package Manager.
 
 Depending on your app and its other dependencies, integrate the pods in one of three ways.
 
@@ -622,21 +622,35 @@ log and correlates Rokt placements with the originating screen view.
 `route.params` are never forwarded automatically because params often contain
 PII; pass `getRouteAttributes` to attach safe custom attributes explicitly.
 
-```js
-const screenTracking = useMemo(
-  () => MParticle.createReactNavigationScreenTrackingHandlers(navigationRef),
-  [navigationRef]
-);
+```jsx
+import { useEffect, useMemo } from 'react';
+import {
+  NavigationContainer,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
+import MParticle from 'react-native-mparticle';
 
-useEffect(() => {
-  return () => screenTracking.clearRouteKey();
-}, [screenTracking]);
+export default function App() {
+  const navigationRef = useNavigationContainerRef();
+  const screenTracking = useMemo(
+    () => MParticle.createReactNavigationScreenTrackingHandlers(navigationRef),
+    [navigationRef]
+  );
 
-<NavigationContainer
-  ref={navigationRef}
-  onReady={screenTracking.onReady}
-  onStateChange={screenTracking.onStateChange}
-/>;
+  useEffect(() => {
+    return () => screenTracking.clearRouteKey();
+  }, [screenTracking]);
+
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={screenTracking.onReady}
+      onStateChange={screenTracking.onStateChange}
+    >
+      {/* Your navigator and screens */}
+    </NavigationContainer>
+  );
+}
 ```
 
 If your app already has `onReady` or `onStateChange` handlers (for example,
@@ -706,8 +720,8 @@ Placements requested inside a screen's mount effect read the live
 `getCurrentRoute()?.key` from your `navigationRef` rather than waiting for
 `onStateChange`. When a navigation tracking handler is attached and the current
 route differs from the last reported route, `selectPlacements` waits one turn of
-the JavaScript event loop and re-reads the key before sending. Native falls back
-to standard screen-view resolution if it has not yet received that route key.
+the JavaScript event loop and re-reads the key before sending. If native
+doesn't know that key, the offer is sent without a `screen_view_id`.
 
 Build the handlers once (for example with `useMemo` or `useRef`) and call
 `screenTracking.clearRouteKey()` from the same object when unmounting your
