@@ -256,8 +256,9 @@ describe('useExpoRouterScreenTracking', () => {
     );
 
     mockNativeMPRokt.selectPlacementsForWrapperRoute?.mockClear();
+    let pendingNext: Promise<void> | undefined;
     const onNextMount = jest.fn(() => {
-      void Rokt.selectPlacements('NextPlacement', {});
+      pendingNext = Rokt.selectPlacements('NextPlacement', {});
     });
     navRef.setRoute({ key: 'product-1', name: 'product/[id]' });
     act(() => {
@@ -270,7 +271,7 @@ describe('useExpoRouterScreenTracking', () => {
       );
     });
 
-    await Promise.resolve();
+    await pendingNext;
     expect(
       mockNativeMPRokt.selectPlacementsForWrapperRoute
     ).toHaveBeenCalledWith(
@@ -288,8 +289,9 @@ describe('useExpoRouterScreenTracking', () => {
     const navRef: ExpoRouterNavigationContainerRefLike = {
       getCurrentRoute: () => route,
     };
+    let pendingPlacement: Promise<void> | undefined;
     const onChildMount = () => {
-      void Rokt.selectPlacements('ParentLayoutMount', {});
+      pendingPlacement = Rokt.selectPlacements('ParentLayoutMount', {});
     };
 
     function ParentContainer() {
@@ -312,7 +314,7 @@ describe('useExpoRouterScreenTracking', () => {
       'home-1',
       null
     );
-    await Promise.resolve();
+    await pendingPlacement;
     expect(
       mockNativeMPRokt.selectPlacementsForWrapperRoute
     ).toHaveBeenCalledWith(
@@ -333,8 +335,9 @@ describe('useExpoRouterScreenTracking', () => {
     const options: ReactNavigationScreenTrackingOptions = {
       getScreenName: r => (r.name === 'excluded' ? null : '/home'),
     };
+    let pendingPlacement: Promise<void> | undefined;
     const onChildMount = () => {
-      void Rokt.selectPlacements('ExcludedColdStart', {});
+      pendingPlacement = Rokt.selectPlacements('ExcludedColdStart', {});
     };
 
     function ParentContainer() {
@@ -352,7 +355,7 @@ describe('useExpoRouterScreenTracking', () => {
     act(() => {
       tree = create(React.createElement(ParentContainer));
     });
-    await Promise.resolve();
+    await pendingPlacement;
     expect(mockNativeMParticle.reportWrapperRoute).not.toHaveBeenCalled();
     expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
     expect(
@@ -375,8 +378,9 @@ describe('useExpoRouterScreenTracking', () => {
     const options: ReactNavigationScreenTrackingOptions = {
       getScreenName: () => '   ',
     };
+    let pendingPlacement: Promise<void> | undefined;
     const onChildMount = () => {
-      void Rokt.selectPlacements('BlankColdStart', {});
+      pendingPlacement = Rokt.selectPlacements('BlankColdStart', {});
     };
 
     function ParentContainer() {
@@ -394,7 +398,7 @@ describe('useExpoRouterScreenTracking', () => {
     act(() => {
       tree = create(React.createElement(ParentContainer));
     });
-    await Promise.resolve();
+    await pendingPlacement;
     expect(mockNativeMParticle.reportWrapperRoute).not.toHaveBeenCalled();
     expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
     expect(
@@ -738,8 +742,9 @@ describe('useExpoRouterScreenTracking', () => {
       getCurrentRoute: () => route,
     };
     const getScreenName = jest.fn(() => '/override');
+    let pendingPlacement: Promise<void> | undefined;
     const onChildMount = () => {
-      void Rokt.selectPlacements('MissingWithLateRoute', {});
+      pendingPlacement = Rokt.selectPlacements('MissingWithLateRoute', {});
     };
 
     reportWrapperRoute('Manual', 'manual-1', null);
@@ -760,7 +765,7 @@ describe('useExpoRouterScreenTracking', () => {
     act(() => {
       tree = create(React.createElement(ParentContainer));
     });
-    await Promise.resolve();
+    await pendingPlacement;
     expect(getScreenName).not.toHaveBeenCalled();
     expect(mockNativeMParticle.reportWrapperRoute).not.toHaveBeenCalled();
     expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();

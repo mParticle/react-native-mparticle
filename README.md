@@ -704,8 +704,10 @@ before requesting that screen's placements.
 
 Placements requested inside a screen's mount effect read the live
 `getCurrentRoute()?.key` from your `navigationRef` rather than waiting for
-`onStateChange`. Native falls back to standard screen-view resolution if it has
-not yet received that route key.
+`onStateChange`. When a navigation tracking handler is attached and the current
+route differs from the last reported route, `selectPlacements` waits one turn of
+the JavaScript event loop and re-reads the key before sending. Native falls back
+to standard screen-view resolution if it has not yet received that route key.
 
 Build the handlers once (for example with `useMemo` or `useRef`) and call
 `screenTracking.clearRouteKey()` from the same object when unmounting your

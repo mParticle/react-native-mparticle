@@ -1,6 +1,9 @@
 import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 import { getNativeModule, isNewArchitecture } from '../utils/architecture';
-import { getCurrentWrapperRouteKey } from '../utils/wrapper-route';
+import {
+  getCurrentWrapperRouteKey,
+  isWrapperRoutePending,
+} from '../utils/wrapper-route';
 import type { Spec as NativeMPRoktInterface } from '../codegenSpecs/rokt/NativeMPRokt';
 import { RoktEventManager } from './rokt-event-manager';
 
@@ -92,6 +95,10 @@ export abstract class Rokt {
   ): Promise<void> {
     const nativePlaceholders = toNativePlaceholders(placeholders);
     const nativeRoktConfig = toNativeRoktConfig(roktConfig);
+    if (isWrapperRoutePending()) {
+      // A nested navigator is still opening: its page is reported after this effect.
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }
     const routeKey = getCurrentWrapperRouteKey();
     const mpRokt = getMPRokt();
     if (

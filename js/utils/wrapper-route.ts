@@ -34,3 +34,11 @@ export function getCurrentWrapperRouteKey(): string | undefined {
   }
   return currentWrapperRouteKey;
 }
+
+/** Whether navigation shows a route that has not been reported yet. */
+export function isWrapperRoutePending(): boolean {
+  return (
+    wrapperRouteKeyProvider !== undefined &&
+    getCurrentWrapperRouteKey() !== currentWrapperRouteKey
+  );
+}

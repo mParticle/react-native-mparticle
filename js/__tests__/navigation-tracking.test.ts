@@ -9,9 +9,11 @@ const mockNativeMParticle: {
 const mockNativeMPRokt: {
   selectPlacements: jest.Mock;
   selectPlacementsForWrapperRoute?: jest.Mock;
+  close: jest.Mock;
 } = {
   selectPlacements: jest.fn(),
   selectPlacementsForWrapperRoute: jest.fn(),
+  close: jest.fn(),
 };
 
 jest.mock(
@@ -763,5 +765,95 @@ describe('React Navigation auto-screen tracking helpers', () => {
     );
     expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
     expect(getScreenName).not.toHaveBeenCalled();
+  });
+
+  it('defers selectPlacements one turn while a nested navigator opens and sends the leaf route key', async () => {
+    let currentRoute: { key?: string; name?: string } | undefined = {
+      key: 'Home-1',
+      name: 'Home',
+    };
+    const handlers = createReactNavigationScreenTrackingHandlers({
+      getCurrentRoute: () => currentRoute,
+    });
+    handlers.onReady();
+
+    const cases: Array<{
+      unreadyRoute: { key?: string; name?: string } | undefined;
+      leafKey: string;
+    }> = [
+      {
+        unreadyRoute: { key: 'MainTabs-1', name: 'MainTabs' },
+        leafKey: 'FirstTab-1',
+      },
+      { unreadyRoute: undefined, leafKey: 'FirstTab-2' },
+    ];
+    for (const testCase of cases) {
+      mockNativeMPRokt.selectPlacements.mockClear();
+      mockNativeMPRokt.selectPlacementsForWrapperRoute?.mockClear();
+      currentRoute = testCase.unreadyRoute;
+
+      const pending = Rokt.selectPlacements('TabPlacement', {});
+      expect(
+        mockNativeMPRokt.selectPlacementsForWrapperRoute
+      ).not.toHaveBeenCalled();
+      expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
+
+      await Promise.resolve();
+      expect(
+        mockNativeMPRokt.selectPlacementsForWrapperRoute
+      ).not.toHaveBeenCalled();
+      expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
+
+      currentRoute = { key: testCase.leafKey, name: 'FirstTab' };
+      handlers.onStateChange();
+
+      await pending;
+      expect(
+        mockNativeMPRokt.selectPlacementsForWrapperRoute
+      ).toHaveBeenCalledWith(
+        'TabPlacement',
+        {},
+        undefined,
+        {},
+        undefined,
+        testCase.leafKey
+      );
+      expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
+    }
+  });
+
+  it('still sends a waiting selectPlacements call when close is called during deferral', async () => {
+    let currentRoute: { key?: string; name?: string } = {
+      key: 'Home-1',
+      name: 'Home',
+    };
+    const handlers = createReactNavigationScreenTrackingHandlers({
+      getCurrentRoute: () => currentRoute,
+    });
+    handlers.onReady();
+
+    currentRoute = { key: 'MainTabs-1', name: 'MainTabs' };
+    const pending = Rokt.selectPlacements('NextPagePlacement', {});
+    await Rokt.close();
+
+    currentRoute = { key: 'FirstTab-1', name: 'FirstTab' };
+    handlers.onStateChange();
+
+    await pending;
+    expect(mockNativeMPRokt.close).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      mockNativeMPRokt.selectPlacementsForWrapperRoute
+    ).toHaveBeenCalledWith(
+      'NextPagePlacement',
+      {},
+      undefined,
+      {},
+      undefined,
+      'FirstTab-1'
+    );
+    expect(mockNativeMPRokt.selectPlacements).not.toHaveBeenCalled();
   });
 });
