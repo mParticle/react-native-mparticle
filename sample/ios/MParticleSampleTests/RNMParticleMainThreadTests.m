@@ -54,6 +54,16 @@ static void (^RNMPStubbedReportWrapperRouteHandler)(NSString *screenName, NSStri
 }
 @end
 
+@interface RNSScreenTestDismissing : UIViewController
+@end
+
+@implementation RNSScreenTestDismissing
+- (BOOL)isBeingDismissed
+{
+    return YES;
+}
+@end
+
 @interface RNMParticleMainThreadTests : XCTestCase
 @end
 
@@ -764,6 +774,341 @@ static void (^RNMPStubbedReportWrapperRouteHandler)(NSString *screenName, NSStri
         [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
     }
     XCTAssertEqual(invocations, 1);
+}
+
+- (void)testReportWrapperRouteSkipsClosingModalNavigationController
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rootVC = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    UIViewController *modalFirst = [self makeReactScreenControllerWithClassName:"RNSScreenTestModalFirst"];
+    RNSScreenTestDismissing *modalTopDismissing = [[RNSScreenTestDismissing alloc] init];
+    UIViewController *rnModalScreen = [self makeReactScreenControllerWithClassName:"RNSScreenTestClosingModal"];
+    if (rootVC == nil || modalFirst == nil || rnModalScreen == nil) {
+        return;
+    }
+
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rootVC previousKeyWindow:&previousKeyWindow];
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:rnModalScreen];
+    modalNav.modalPresentationStyle = UIModalPresentationFullScreen;
+    NSMutableArray<UIViewController *> *capturedClosingHosts = [NSMutableArray array];
+    NSMutableArray<UIViewController *> *capturedNestedDismissHosts = [NSMutableArray array];
+    @try {
+        XCTestExpectation *presented = [self expectationWithDescription:@"full-screen modal presented"];
+        [rootVC presentViewController:modalNav animated:NO completion:^{
+            [presented fulfill];
+        }];
+        [self waitForExpectations:@[ presented ] timeout:5.0];
+
+        RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, __unused NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+            [capturedClosingHosts addObject:hostController];
+        };
+        method_exchangeImplementations(originalMethod, stubMethod);
+        @try {
+            XCTestExpectation *dismissed = [self expectationWithDescription:@"full-screen modal dismissed"];
+            [rootVC dismissViewControllerAnimated:YES completion:^{
+                [dismissed fulfill];
+            }];
+            RNMParticle *module = [[RNMParticle alloc] init];
+            [module reportWrapperRoute:@"Home" routeKey:@"Home-Dismissing" attributes:nil];
+            [self waitForExpectations:@[ dismissed ] timeout:5.0];
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+        } @finally {
+            method_exchangeImplementations(originalMethod, stubMethod);
+            RNMPStubbedReportWrapperRouteHandler = nil;
+        }
+
+        UINavigationController *nestedDismissNav = [[UINavigationController alloc] initWithRootViewController:modalFirst];
+        [nestedDismissNav pushViewController:modalTopDismissing animated:NO];
+        nestedDismissNav.modalPresentationStyle = UIModalPresentationFullScreen;
+        XCTestExpectation *nestedPresented = [self expectationWithDescription:@"nested dismissing modal presented"];
+        [rootVC presentViewController:nestedDismissNav animated:NO completion:^{
+            [nestedPresented fulfill];
+        }];
+        [self waitForExpectations:@[ nestedPresented ] timeout:5.0];
+
+        RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, __unused NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+            [capturedNestedDismissHosts addObject:hostController];
+        };
+        method_exchangeImplementations(originalMethod, stubMethod);
+        @try {
+            RNMParticle *module = [[RNMParticle alloc] init];
+            [module reportWrapperRoute:@"Home" routeKey:@"Home-Nested-Dismissing" attributes:nil];
+            XCTestExpectation *nestedDismissed = [self expectationWithDescription:@"nested dismissing modal dismissed"];
+            [rootVC dismissViewControllerAnimated:NO completion:^{
+                [nestedDismissed fulfill];
+            }];
+            [self waitForExpectations:@[ nestedDismissed ] timeout:5.0];
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+        } @finally {
+            method_exchangeImplementations(originalMethod, stubMethod);
+            RNMPStubbedReportWrapperRouteHandler = nil;
+        }
+    } @finally {
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+
+    XCTAssertEqual(capturedClosingHosts.count, 1);
+    for (UIViewController *host in capturedClosingHosts) {
+        XCTAssertEqual(host, rootVC);
+        XCTAssertNotEqual(host, rnModalScreen);
+    }
+    XCTAssertEqual(capturedNestedDismissHosts.count, 1);
+    for (UIViewController *host in capturedNestedDismissHosts) {
+        XCTAssertEqual(host, rootVC);
+        XCTAssertNotEqual(host, modalFirst);
+        XCTAssertNotEqual(host, modalTopDismissing);
+    }
+}
+
+- (void)testReportWrapperRouteReReportsWithPageBelowAfterFullScreenModalCloses
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rootVC = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    UIViewController *rnModalScreen = [self makeReactScreenControllerWithClassName:"RNSScreenTestRaceModal"];
+    if (rootVC == nil || rnModalScreen == nil) {
+        return;
+    }
+
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rootVC previousKeyWindow:&previousKeyWindow];
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:rnModalScreen];
+    modalNav.modalPresentationStyle = UIModalPresentationFullScreen;
+    NSMutableArray<UIViewController *> *capturedHosts = [NSMutableArray array];
+    NSMutableArray<NSString *> *capturedNames = [NSMutableArray array];
+    NSMutableArray<NSString *> *capturedKeys = [NSMutableArray array];
+    XCTestExpectation *rereported = [self expectationWithDescription:@"route re-reported on page below"];
+
+    RNMPStubbedReportWrapperRouteHandler = ^(NSString *screenName, NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+        [capturedNames addObject:screenName ?: @""];
+        [capturedKeys addObject:routeKey ?: @""];
+        [capturedHosts addObject:hostController];
+        if (hostController == rootVC) {
+            [rereported fulfill];
+        }
+    };
+    method_exchangeImplementations(originalMethod, stubMethod);
+    @try {
+        XCTestExpectation *presented = [self expectationWithDescription:@"full-screen modal presented"];
+        [rootVC presentViewController:modalNav animated:NO completion:^{
+            [presented fulfill];
+        }];
+        [self waitForExpectations:@[ presented ] timeout:5.0];
+
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"Home" routeKey:@"Home-Close-Race" attributes:nil];
+
+        XCTestExpectation *dismissed = [self expectationWithDescription:@"full-screen modal dismissed"];
+        [rootVC dismissViewControllerAnimated:NO completion:^{
+            [dismissed fulfill];
+        }];
+        [self waitForExpectations:@[ dismissed, rereported ] timeout:2.0];
+    } @finally {
+        method_exchangeImplementations(originalMethod, stubMethod);
+        RNMPStubbedReportWrapperRouteHandler = nil;
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+
+    XCTAssertEqual(capturedHosts.count, 2);
+    XCTAssertEqual(capturedHosts.firstObject, rnModalScreen);
+    XCTAssertEqual(capturedHosts.lastObject, rootVC);
+    XCTAssertEqualObjects(capturedNames.lastObject, @"Home");
+    XCTAssertEqualObjects(capturedKeys.lastObject, @"Home-Close-Race");
+}
+
+- (void)testReportWrapperRouteCancelsStaleModalRecheckWhenNewRouteArrives
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rootVC = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    UIViewController *rnModalScreen = [self makeReactScreenControllerWithClassName:"RNSScreenTestStaleModal"];
+    if (rootVC == nil || rnModalScreen == nil) {
+        return;
+    }
+
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rootVC previousKeyWindow:&previousKeyWindow];
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:rnModalScreen];
+    modalNav.modalPresentationStyle = UIModalPresentationFullScreen;
+    NSMutableArray<NSString *> *keysOnRoot = [NSMutableArray array];
+    XCTestExpectation *latestRereported = [self expectationWithDescription:@"latest route re-reported on root"];
+
+    RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+        if (hostController == rootVC && routeKey != nil) {
+            [keysOnRoot addObject:routeKey];
+            if ([routeKey isEqualToString:@"Details-New"]) {
+                [latestRereported fulfill];
+            }
+        }
+    };
+    method_exchangeImplementations(originalMethod, stubMethod);
+    @try {
+        XCTestExpectation *presented = [self expectationWithDescription:@"full-screen modal presented"];
+        [rootVC presentViewController:modalNav animated:NO completion:^{
+            [presented fulfill];
+        }];
+        [self waitForExpectations:@[ presented ] timeout:5.0];
+
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"Home" routeKey:@"Home-Stale" attributes:nil];
+        [module reportWrapperRoute:@"Details" routeKey:@"Details-New" attributes:nil];
+
+        XCTestExpectation *dismissed = [self expectationWithDescription:@"full-screen modal dismissed"];
+        [rootVC dismissViewControllerAnimated:NO completion:^{
+            [dismissed fulfill];
+        }];
+        [self waitForExpectations:@[ dismissed, latestRereported ] timeout:2.0];
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    } @finally {
+        method_exchangeImplementations(originalMethod, stubMethod);
+        RNMPStubbedReportWrapperRouteHandler = nil;
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+
+    XCTAssertEqualObjects(keysOnRoot, (@[ @"Details-New" ]));
+}
+
+- (void)testReportWrapperRouteWithoutRouteKeyDoesNotReReportAfterModalCloses
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rootVC = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    UIViewController *rnModalScreen = [self makeReactScreenControllerWithClassName:"RNSScreenTestNoKeyModal"];
+    if (rootVC == nil || rnModalScreen == nil) {
+        return;
+    }
+
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rootVC previousKeyWindow:&previousKeyWindow];
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:rnModalScreen];
+    modalNav.modalPresentationStyle = UIModalPresentationFullScreen;
+    NSMutableArray<UIViewController *> *capturedHosts = [NSMutableArray array];
+
+    RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, __unused NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+        [capturedHosts addObject:hostController];
+    };
+    method_exchangeImplementations(originalMethod, stubMethod);
+    @try {
+        XCTestExpectation *presented = [self expectationWithDescription:@"full-screen modal presented"];
+        [rootVC presentViewController:modalNav animated:NO completion:^{
+            [presented fulfill];
+        }];
+        [self waitForExpectations:@[ presented ] timeout:5.0];
+
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"Home" routeKey:nil attributes:nil];
+
+        XCTestExpectation *dismissed = [self expectationWithDescription:@"full-screen modal dismissed"];
+        [rootVC dismissViewControllerAnimated:NO completion:^{
+            [dismissed fulfill];
+        }];
+        [self waitForExpectations:@[ dismissed ] timeout:2.0];
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+    } @finally {
+        method_exchangeImplementations(originalMethod, stubMethod);
+        RNMPStubbedReportWrapperRouteHandler = nil;
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+
+    XCTAssertEqual(capturedHosts.count, 1);
+    XCTAssertEqual(capturedHosts.firstObject, rnModalScreen);
+}
+
+- (void)testReportWrapperRouteDefersHiddenHostUntilClosingModalCompletes
+{
+    SEL nativeSelector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    Method originalMethod = class_getInstanceMethod([MParticle class], nativeSelector);
+    if (originalMethod == NULL) {
+        return;
+    }
+    Method stubMethod = class_getInstanceMethod([MParticle class], @selector(rnmp_test_reportWrapperRoute:routeKey:attributes:hostController:));
+    XCTAssertNotEqual(stubMethod, NULL);
+    if (stubMethod == NULL) {
+        return;
+    }
+
+    UIViewController *rootVC = [self makeReactScreenControllerWithClassName:"RNSScreenTestRoot"];
+    UIViewController *rnModalScreen = [self makeReactScreenControllerWithClassName:"RNSScreenTestHiddenDismissModal"];
+    if (rootVC == nil || rnModalScreen == nil) {
+        return;
+    }
+
+    UIWindow *previousKeyWindow = nil;
+    UIWindow *testWindow = [self makeTestKeyWindowWithRootViewController:rootVC previousKeyWindow:&previousKeyWindow];
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:rnModalScreen];
+    modalNav.modalPresentationStyle = UIModalPresentationFullScreen;
+    NSMutableArray<UIViewController *> *capturedHosts = [NSMutableArray array];
+    XCTestExpectation *reported = [self expectationWithDescription:@"deferred route reported for hidden host"];
+
+    RNMPStubbedReportWrapperRouteHandler = ^(__unused NSString *screenName, __unused NSString *routeKey, __unused NSDictionary *attributes, UIViewController *hostController) {
+        [capturedHosts addObject:hostController];
+        if (hostController == rootVC) {
+            [reported fulfill];
+        }
+    };
+    method_exchangeImplementations(originalMethod, stubMethod);
+    @try {
+        XCTestExpectation *presented = [self expectationWithDescription:@"full-screen modal presented"];
+        [rootVC presentViewController:modalNav animated:NO completion:^{
+            [presented fulfill];
+        }];
+        [self waitForExpectations:@[ presented ] timeout:5.0];
+
+        rootVC.view.hidden = YES;
+        XCTestExpectation *dismissed = [self expectationWithDescription:@"full-screen modal dismissed"];
+        [rootVC dismissViewControllerAnimated:YES completion:^{
+            [dismissed fulfill];
+        }];
+        RNMParticle *module = [[RNMParticle alloc] init];
+        [module reportWrapperRoute:@"Home" routeKey:@"Home-Hidden-Dismiss" attributes:nil];
+        [self waitForExpectations:@[ dismissed, reported ] timeout:5.0];
+    } @finally {
+        rootVC.view.hidden = NO;
+        method_exchangeImplementations(originalMethod, stubMethod);
+        RNMPStubbedReportWrapperRouteHandler = nil;
+        [self tearDownTestWindow:testWindow previousKeyWindow:previousKeyWindow];
+    }
+
+    XCTAssertEqual(capturedHosts.count, 1);
+    XCTAssertEqual(capturedHosts.firstObject, rootVC);
 }
 
 @end

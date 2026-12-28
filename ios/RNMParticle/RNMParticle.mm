@@ -339,49 +339,125 @@ static UIViewController * _Nullable RNMPReactOwnedHostForController(UIViewContro
 
 static UIViewController * _Nullable RNMPPresentedViewControllerInHierarchy(UIViewController * _Nullable vc,
                                                                            UIWindow * _Nullable window,
-                                                                           NSInteger depth)
+                                                                           NSInteger depth,
+                                                                           UIViewController * _Nullable __autoreleasing * _Nullable dismissingOut)
 {
     if (vc == nil || depth >= 32 || vc.isBeingDismissed) {
         return nil;
     }
-    if (vc.presentedViewController != nil) {
-        return vc.presentedViewController;
+    UIViewController *presented = vc.presentedViewController;
+    if (presented != nil) {
+        if (presented.isBeingDismissed) {
+            if (dismissingOut != NULL) {
+                *dismissingOut = presented;
+            }
+            return nil;
+        }
+        return presented;
     }
     if ([vc isKindOfClass:[UINavigationController class]]) {
-        return RNMPPresentedViewControllerInHierarchy(((UINavigationController *)vc).topViewController, window, depth + 1);
+        return RNMPPresentedViewControllerInHierarchy(((UINavigationController *)vc).topViewController, window, depth + 1, dismissingOut);
     }
     if ([vc isKindOfClass:[UITabBarController class]]) {
-        return RNMPPresentedViewControllerInHierarchy(((UITabBarController *)vc).selectedViewController, window, depth + 1);
+        return RNMPPresentedViewControllerInHierarchy(((UITabBarController *)vc).selectedViewController, window, depth + 1, dismissingOut);
     }
     for (UIViewController *child in [vc.childViewControllers reverseObjectEnumerator]) {
         if (!RNMPIsControllerVisibleInWindow(child, window)) {
             continue;
         }
-        UIViewController *presented = RNMPPresentedViewControllerInHierarchy(child, window, depth + 1);
-        if (presented != nil) {
-            return presented;
+        UIViewController *childDismissing = nil;
+        UIViewController *childPresented = RNMPPresentedViewControllerInHierarchy(child, window, depth + 1, &childDismissing);
+        if (childPresented != nil) {
+            return childPresented;
+        }
+        if (childDismissing != nil) {
+            if (dismissingOut != NULL) {
+                *dismissingOut = childDismissing;
+            }
+            return nil;
         }
     }
     return nil;
 }
 
-static UIViewController * _Nullable RNMPWrapperRouteHostControllerInWindow(UIWindow * _Nullable window)
+static BOOL RNMPControllerIsDismissingInContainer(UIViewController * _Nullable vc,
+                                                  NSInteger depth)
+{
+    if (vc == nil || depth >= 32) {
+        return NO;
+    }
+    if (vc.isBeingDismissed) {
+        return YES;
+    }
+    if ([vc isKindOfClass:[UINavigationController class]]) {
+        return RNMPControllerIsDismissingInContainer(((UINavigationController *)vc).topViewController, depth + 1);
+    }
+    if ([vc isKindOfClass:[UITabBarController class]]) {
+        return RNMPControllerIsDismissingInContainer(((UITabBarController *)vc).selectedViewController, depth + 1);
+    }
+    return NO;
+}
+
+static BOOL RNMPPresentedContainerIsDismissing(UIViewController * _Nullable vc, UIWindow * _Nullable window)
+{
+    if (vc == nil || vc == window.rootViewController) {
+        return NO;
+    }
+    return RNMPControllerIsDismissingInContainer(vc, 0);
+}
+
+static UIViewController * _Nullable RNMPWrapperRouteHostControllerInWindow(UIWindow * _Nullable window,
+                                                                           UIViewController * _Nullable __autoreleasing * _Nullable dismissingOut)
 {
     if (window == nil || window.windowLevel != UIWindowLevelNormal) {
         return nil;
     }
     UIViewController *current = window.rootViewController;
     UIViewController *host = nil;
-    for (NSInteger depth = 0; current != nil && depth < 32 && !current.isBeingDismissed; depth++) {
+    for (NSInteger depth = 0; current != nil && depth < 32; depth++) {
+        if (current.isBeingDismissed || RNMPPresentedContainerIsDismissing(current, window)) {
+            if (dismissingOut != NULL && *dismissingOut == nil) {
+                *dismissingOut = current;
+            }
+            break;
+        }
         UIViewController *candidate = RNMPReactOwnedHostForController(current, window, 0);
         if (candidate != nil) {
             host = candidate;
         } else if (host != nil) {
             break;
         }
-        current = RNMPPresentedViewControllerInHierarchy(current, window, 0);
+        current = RNMPPresentedViewControllerInHierarchy(current, window, 0, dismissingOut);
     }
     return host;
+}
+
+static BOOL RNMPControllerIsPresentedInWindow(UIViewController * _Nullable target, UIWindow * _Nullable window)
+{
+    if (target == nil || window == nil) {
+        return NO;
+    }
+    UIViewController *cursor = window.rootViewController;
+    for (NSInteger depth = 0; cursor != nil && depth < 32; depth++) {
+        if (cursor == target) {
+            return YES;
+        }
+        cursor = RNMPPresentedViewControllerInHierarchy(cursor, window, 0, NULL);
+    }
+    return NO;
+}
+
+static UIViewController * _Nullable RNMPPresentedAncestorForController(UIViewController * _Nullable vc)
+{
+    UIViewController *cursor = vc;
+    for (NSInteger depth = 0; cursor != nil && depth < 32; depth++) {
+        UIViewController *parent = cursor.parentViewController;
+        if (parent == nil) {
+            return cursor.presentingViewController != nil ? cursor : nil;
+        }
+        cursor = parent;
+    }
+    return nil;
 }
 
 // Search RCTKeyWindow() first, then fall back to normal-level visible application scene windows
@@ -389,11 +465,35 @@ static UIViewController * _Nullable RNMPWrapperRouteHostControllerInWindow(UIWin
 // delegate.window when RCTKeyWindow() is nil, non-normal, or holds no React host (for example
 // alert/overlay/in-app-message windows or background transitions). Each window stops at the first
 // non-React presentation above a React host so native sheets inside the React window are ignored.
-static UIViewController * _Nullable RNMPWrapperRouteHostController(void)
+static UIViewController * _Nullable RNMPWrapperRouteHostController(UIViewController * _Nullable __autoreleasing * _Nullable dismissingOut,
+                                                                   UIWindow * _Nullable __autoreleasing * _Nullable windowOut)
 {
+    if (dismissingOut != NULL) {
+        *dismissingOut = nil;
+    }
+    if (windowOut != NULL) {
+        *windowOut = nil;
+    }
+    __block UIViewController *fallbackDismissing = nil;
+    __block UIWindow *fallbackWindow = nil;
+    UIViewController * (^probeWindow)(UIWindow *, UIViewController * __autoreleasing *, UIWindow * __autoreleasing *) =
+        ^UIViewController *(UIWindow *window, UIViewController * __autoreleasing *outDismissing, UIWindow * __autoreleasing *outWindow) {
+            UIViewController *windowDismissing = nil;
+            UIViewController *found = RNMPWrapperRouteHostControllerInWindow(window, &windowDismissing);
+            if (found != nil) {
+                if (outDismissing != NULL) { *outDismissing = windowDismissing; }
+                if (outWindow != NULL) { *outWindow = window; }
+                return found;
+            }
+            if (windowDismissing != nil && fallbackDismissing == nil) {
+                fallbackDismissing = windowDismissing;
+                fallbackWindow = window;
+            }
+            return nil;
+        };
     UIWindow *keyWindow = RCTKeyWindow();
     if (keyWindow != nil && keyWindow.windowLevel == UIWindowLevelNormal) {
-        UIViewController *found = RNMPWrapperRouteHostControllerInWindow(keyWindow);
+        UIViewController *found = probeWindow(keyWindow, dismissingOut, windowOut);
         if (found != nil) {
             return found;
         }
@@ -460,12 +560,158 @@ static UIViewController * _Nullable RNMPWrapperRouteHostController(void)
         }
     }
     for (UIWindow *window in windows) {
-        UIViewController *found = RNMPWrapperRouteHostControllerInWindow(window);
+        UIViewController *found = probeWindow(window, dismissingOut, windowOut);
         if (found != nil) {
             return found;
         }
     }
+    if (fallbackDismissing != nil) {
+        if (dismissingOut != NULL) { *dismissingOut = fallbackDismissing; }
+        if (windowOut != NULL) { *windowOut = fallbackWindow; }
+    }
     return nil;
+}
+
+static NSMapTable<UIWindow *, NSNumber *> *RNMPWrapperRouteGenerations(void)
+{
+    static NSMapTable<UIWindow *, NSNumber *> *generations = nil;
+    if (generations == nil) {
+        generations = [NSMapTable weakToStrongObjectsMapTable];
+    }
+    return generations;
+}
+
+static uint64_t RNMPNextWrapperRouteGenerationForWindow(UIWindow * _Nullable window)
+{
+    NSMapTable<UIWindow *, NSNumber *> *generations = RNMPWrapperRouteGenerations();
+    if (window == nil) {
+        NSArray<UIWindow *> *allWindows = [[generations keyEnumerator] allObjects];
+        for (UIWindow *tracked in allWindows) {
+            uint64_t next = [[generations objectForKey:tracked] unsignedLongLongValue] + 1;
+            [generations setObject:@(next) forKey:tracked];
+        }
+        return 0;
+    }
+    uint64_t next = [[generations objectForKey:window] unsignedLongLongValue] + 1;
+    [generations setObject:@(next) forKey:window];
+    return next;
+}
+
+static uint64_t RNMPCurrentWrapperRouteGenerationForWindow(UIWindow *window)
+{
+    return [[RNMPWrapperRouteGenerations() objectForKey:window] unsignedLongLongValue];
+}
+
+static BOOL RNMPInvokeReportWrapperRoute(MParticle * _Nullable instance,
+                                         NSString *screenName,
+                                         NSString * _Nullable routeKey,
+                                         NSDictionary * _Nullable eventInfo,
+                                         UIViewController * _Nullable hostController)
+{
+    SEL selector = NSSelectorFromString(@"mp_reportWrapperRoute:routeKey:attributes:hostController:");
+    if (instance == nil || hostController == nil || ![instance respondsToSelector:selector]) {
+        return NO;
+    }
+    typedef void (*RNMPReportWrapperRouteIMP)(id, SEL, NSString *, NSString *, NSDictionary *, UIViewController *);
+    RNMPReportWrapperRouteIMP imp = (RNMPReportWrapperRouteIMP)[instance methodForSelector:selector];
+    imp(instance, selector, screenName, routeKey, eventInfo, hostController);
+    return YES;
+}
+
+static BOOL RNMPModalIsClosed(UIViewController * _Nullable capturedModal, UIWindow *expectedWindow)
+{
+    return capturedModal == nil || !RNMPControllerIsPresentedInWindow(capturedModal, expectedWindow);
+}
+
+static BOOL RNMPWatchWrapperRouteHost(id<UIViewControllerTransitionCoordinator> _Nullable coordinator,
+                                      uint64_t generation,
+                                      MParticle * _Nullable instance,
+                                      UIWindow * _Nullable window,
+                                      UIViewController * _Nullable initialHost,
+                                      UIViewController * _Nullable modal,
+                                      BOOL hasReportedInitial,
+                                      NSString *screenNameCopy,
+                                      NSString * _Nullable routeKeyCopy,
+                                      NSDictionary * _Nullable eventInfo,
+                                      NSUInteger attempt)
+{
+    static const NSTimeInterval kDelays[] = { 0.05, 0.10, 0.25 };
+    static const NSUInteger kDelayCount = sizeof(kDelays) / sizeof(kDelays[0]);
+    BOOL fromCoordinator = (coordinator != nil);
+    if (!fromCoordinator && attempt >= kDelayCount) {
+        return NO;
+    }
+    __weak MParticle *weakInstance = instance;
+    __weak UIWindow *weakWindow = window;
+    __weak UIViewController *weakInitialHost = initialHost;
+    __weak UIViewController *weakModal = modal;
+    void (^evaluate)(BOOL) = ^(BOOL wasCancelled) {
+        UIWindow *expectedWindow = weakWindow;
+        if (expectedWindow == nil ||
+            generation != RNMPCurrentWrapperRouteGenerationForWindow(expectedWindow)) {
+            return;
+        }
+        MParticle *currentInstance = [MParticle sharedInstance];
+        if (currentInstance == nil ||
+            currentInstance != weakInstance ||
+            expectedWindow.hidden ||
+            expectedWindow.alpha <= 0.01) {
+            return;
+        }
+        UIViewController *capturedInitialHost = weakInitialHost;
+        UIViewController *capturedModal = weakModal;
+        UIViewController *resolvedDismissing = nil;
+        UIViewController *resolvedHost = RNMPWrapperRouteHostControllerInWindow(expectedWindow, &resolvedDismissing);
+        NSUInteger nextAttempt = fromCoordinator ? attempt : attempt + 1;
+        if (!fromCoordinator) {
+            UIViewController *coordHost = resolvedDismissing;
+            if (coordHost == nil && capturedModal != nil && RNMPPresentedContainerIsDismissing(capturedModal, expectedWindow)) {
+                coordHost = capturedModal;
+            }
+            id<UIViewControllerTransitionCoordinator> nextCoordinator = coordHost != nil ? coordHost.transitionCoordinator : nil;
+            if (nextCoordinator != nil &&
+                RNMPWatchWrapperRouteHost(nextCoordinator, generation, currentInstance, expectedWindow, capturedInitialHost, capturedModal, hasReportedInitial, screenNameCopy, routeKeyCopy, eventInfo, nextAttempt)) {
+                return;
+            }
+        }
+        BOOL visible = (resolvedHost != nil &&
+                        resolvedHost.viewIfLoaded.window == expectedWindow &&
+                        RNMPIsControllerVisibleInWindow(resolvedHost, expectedWindow));
+        BOOL modalClosed = (resolvedDismissing == nil && RNMPModalIsClosed(capturedModal, expectedWindow));
+        BOOL hostChanged = (resolvedHost != nil && resolvedHost != capturedInitialHost);
+        if (modalClosed || (fromCoordinator && wasCancelled)) {
+            if (visible) {
+                if (!hasReportedInitial || hostChanged) {
+                    RNMPInvokeReportWrapperRoute(currentInstance, screenNameCopy, routeKeyCopy, eventInfo, resolvedHost);
+                    return;
+                }
+                if (fromCoordinator) {
+                    return;
+                }
+            } else if (!hasReportedInitial &&
+                       resolvedHost != nil &&
+                       ((fromCoordinator && wasCancelled) || nextAttempt >= kDelayCount)) {
+                RNMPInvokeReportWrapperRoute(currentInstance, screenNameCopy, routeKeyCopy, eventInfo, resolvedHost);
+                return;
+            }
+        }
+        if ((!fromCoordinator || !wasCancelled) && nextAttempt < kDelayCount) {
+            RNMPWatchWrapperRouteHost(nil, generation, currentInstance, expectedWindow, capturedInitialHost, capturedModal, hasReportedInitial, screenNameCopy, routeKeyCopy, eventInfo, nextAttempt);
+        }
+    };
+    if (fromCoordinator) {
+        return [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+            BOOL wasCancelled = context.isCancelled;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                evaluate(wasCancelled);
+            });
+        }];
+    }
+    dispatch_time_t when = dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDelays[attempt] * NSEC_PER_SEC));
+    dispatch_after(when, dispatch_get_main_queue(), ^{
+        evaluate(NO);
+    });
+    return YES;
 }
 
 RCT_EXPORT_METHOD(logScreenEvent:(NSString *)screenName attributes:(NSDictionary *)attributes shouldUploadEvent:(BOOL)shouldUploadEvent)
@@ -508,13 +754,31 @@ RCT_EXPORT_METHOD(reportWrapperRoute:(NSString *)screenName routeKey:(NSString *
             });
             return;
         }
-        UIViewController *hostController = RNMPWrapperRouteHostController();
+        UIViewController *dismissingModal = nil;
+        UIWindow *resolvedWindow = nil;
+        UIViewController *hostController = RNMPWrapperRouteHostController(&dismissingModal, &resolvedWindow);
+        UIWindow *initialWindow = resolvedWindow ?: dismissingModal.viewIfLoaded.window ?: hostController.viewIfLoaded.window;
+        uint64_t generation = RNMPNextWrapperRouteGenerationForWindow(initialWindow);
+        if (initialWindow == nil) {
+            return;
+        }
+        if (dismissingModal != nil) {
+            id<UIViewControllerTransitionCoordinator> coordinator = dismissingModal.transitionCoordinator;
+            if (coordinator == nil ||
+                !RNMPWatchWrapperRouteHost(coordinator, generation, instance, initialWindow, nil, dismissingModal, NO, screenNameCopy, routeKeyCopy, eventInfo, 0)) {
+                RNMPWatchWrapperRouteHost(nil, generation, instance, initialWindow, nil, dismissingModal, NO, screenNameCopy, routeKeyCopy, eventInfo, 0);
+            }
+            return;
+        }
         if (hostController == nil) {
             return;
         }
-        typedef void (*RNMPReportWrapperRouteIMP)(id, SEL, NSString *, NSString *, NSDictionary *, UIViewController *);
-        RNMPReportWrapperRouteIMP imp = (RNMPReportWrapperRouteIMP)[instance methodForSelector:selector];
-        imp(instance, selector, screenNameCopy, routeKeyCopy, eventInfo, hostController);
+        RNMPInvokeReportWrapperRoute(instance, screenNameCopy, routeKeyCopy, eventInfo, hostController);
+        UIViewController *presentedModal = RNMPPresentedAncestorForController(hostController);
+        // Re-reporting on the page below can only deduplicate as the same visit when routeKey is non-empty.
+        if (presentedModal != nil && routeKeyCopy != nil) {
+            RNMPWatchWrapperRouteHost(nil, generation, instance, initialWindow, hostController, presentedModal, YES, screenNameCopy, routeKeyCopy, eventInfo, 0);
+        }
     });
 }
 
