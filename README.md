@@ -931,6 +931,10 @@ the native call, and `getSessionId` resolves with the current session ID (or
 `null`), but no Rokt method reports success or failure through its promise —
 watch the events below for the outcome.
 
+Request offers when the app is active again rather than while it is in the
+background; on iOS, a background request can miss its automatic screen view ID
+and the sheet can fail to display when the app returns to the foreground.
+
 For embedded placements, render `RoktLayoutView` and pass its `placeholderName`
 in the `placeholders` array. The view does not need to be mounted when you call
 `selectPlacements`: the SDK waits up to 2 seconds for each named placeholder, so
