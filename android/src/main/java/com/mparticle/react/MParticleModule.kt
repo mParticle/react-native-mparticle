@@ -1,10 +1,12 @@
 package com.mparticle.react
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.location.Location
 import android.util.Log
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Callback
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
@@ -31,13 +33,42 @@ import com.mparticle.identity.IdentityHttpResponse
 import com.mparticle.identity.MParticleUser
 import com.mparticle.internal.Logger
 import com.mparticle.react.rokt.MPRoktModuleImpl
+import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MParticleModule(
     private val reactContext: ReactApplicationContext,
-) : NativeMParticleSpec(reactContext) {
+) : NativeMParticleSpec(reactContext),
+    LifecycleEventListener {
     companion object {
         const val MODULE_NAME = "RNMParticle"
         private const val LOG_TAG = "MParticleModule"
+        private val loggedLegacyClearFallback = AtomicBoolean(false)
+
+        private fun invokeClearWrapperRouteState(
+            internal: MParticle.Internal,
+            hostActivity: Activity?,
+        ): Boolean =
+            try {
+                val method = internal.javaClass.getMethod("clearWrapperRouteState", Activity::class.java)
+                method.invoke(internal, hostActivity)
+                true
+            } catch (_: NoSuchMethodException) {
+                false
+            } catch (e: ReflectiveOperationException) {
+                Logger.warning(e, "Failed to invoke clearWrapperRouteState on invalidate")
+                false
+            }
+    }
+
+    private val wrapperRouteLock = Any()
+    private var invalidated = false
+    private val reportedHostActivities = mutableListOf<WeakReference<Activity>>()
+    internal var clearWrapperRouteStateInvoker: (MParticle.Internal, Activity?) -> Boolean =
+        ::invokeClearWrapperRouteState
+
+    init {
+        reactContext.addLifecycleEventListener(this)
     }
 
     override fun getName(): String = MODULE_NAME
@@ -120,16 +151,96 @@ class MParticleModule(
         if (screenName.isNullOrBlank()) {
             return
         }
+        synchronized(wrapperRouteLock) {
+            if (invalidated) {
+                return
+            }
+        }
         val convertedAttributes = convertStringMap(attributes)
         val normalizedRouteKey = routeKey?.takeIf { it.isNotBlank() }
         UiThreadUtil.runOnUiThread {
-            val hostActivity = reactContext.currentActivity ?: return@runOnUiThread
-            MParticle.getInstance()?.Internal()?.reportWrapperRoute(
-                screenName,
-                normalizedRouteKey,
-                convertedAttributes,
-                hostActivity,
+            synchronized(wrapperRouteLock) {
+                if (invalidated) {
+                    return@runOnUiThread
+                }
+                val hostActivity = reactContext.currentActivity ?: return@runOnUiThread
+                val internal = MParticle.getInstance()?.Internal() ?: return@runOnUiThread
+                recordReportedHostLocked(hostActivity)
+                internal.reportWrapperRoute(
+                    screenName,
+                    normalizedRouteKey,
+                    convertedAttributes,
+                    hostActivity,
+                )
+            }
+        }
+    }
+
+    override fun onHostResume() = Unit
+
+    override fun onHostPause() = Unit
+
+    override fun onHostDestroy() {
+        clearWrapperRoutes(takeReportedHosts())
+    }
+
+    override fun invalidate() {
+        reactContext.removeLifecycleEventListener(this)
+        val hostsToClear =
+            synchronized(wrapperRouteLock) {
+                invalidated = true
+                takeReportedHostsLocked()
+            }
+        if (hostsToClear.isNotEmpty()) {
+            UiThreadUtil.runOnUiThread { clearWrapperRoutes(hostsToClear) }
+        }
+        super.invalidate()
+    }
+
+    private fun takeReportedHosts(): List<Activity> = synchronized(wrapperRouteLock) { takeReportedHostsLocked() }
+
+    private fun takeReportedHostsLocked(): List<Activity> {
+        val hosts = reportedHostActivities.mapNotNull { it.get() }
+        reportedHostActivities.clear()
+        return hosts
+    }
+
+    @SuppressLint("RestrictedApi")
+    private fun clearWrapperRoutes(hostsToClear: List<Activity>) {
+        if (hostsToClear.isEmpty()) {
+            return
+        }
+        val internal = MParticle.getInstance()?.Internal()
+        if (internal == null) {
+            Logger.warning("Skipping wrapper route clear on invalidate: MParticle instance is unavailable.")
+            return
+        }
+        var missingSpi = false
+        for (hostActivity in hostsToClear) {
+            if (!clearWrapperRouteStateInvoker(internal, hostActivity)) {
+                missingSpi = true
+            }
+        }
+        if (missingSpi && loggedLegacyClearFallback.compareAndSet(false, true)) {
+            Logger.warning(
+                "Wrapper route invalidation requires android-core with clearWrapperRouteState.",
             )
+        }
+    }
+
+    private fun recordReportedHostLocked(hostActivity: Activity) {
+        val iterator = reportedHostActivities.iterator()
+        var alreadyTracked = false
+        while (iterator.hasNext()) {
+            val existing = iterator.next().get()
+            if (existing == null) {
+                iterator.remove()
+            } else if (existing === hostActivity) {
+                alreadyTracked = true
+            }
+        }
+        if (!alreadyTracked) {
+            reportedHostActivities.add(WeakReference(hostActivity))
         }
     }
 
