@@ -598,6 +598,8 @@ MParticle.logScreenEvent('Test screen', { 'Test key': 'Test value' });
 > for that app version. Do not mix manual `logScreenEvent` calls with automatic
 > screen tracking.
 
+On iOS, call `logScreenEvent` after a full-screen modal has closed, not while it is closing. Or use the tracking helper, which handles this for you.
+
 ### Automatic Screen Tracking Helpers
 
 Automatic screen tracking requires the helper below on React Native. Native
